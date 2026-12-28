@@ -24,7 +24,7 @@ Also checked, but not used to settle conflicts:
 | 1 | Three dated records, compared across periods | [BRIEF] "max weight", "reps × weight", "weight × (1 + reps/30)", "Include the date each PR was achieved", "Support comparing PRs across a time range" | Defines them |
 | 2 | Original and kg values both stored | [BRIEF] "store a normalized value (kg) alongside the original" | The original is the evidence |
 | 3 | Calculation error never changes the winner | [DECIDED] from goal 1, [ADR 0005](adr/0005-exact-decimal-weights.md) | JavaScript numbers break the tie of 30 kg × 20 and 37.5 kg × 10 |
-| 4 | Names match only by case and spacing | [DECIDED] rule 17 | A wrong merge creates a false record |
+| 4 | Names match only by case, spacing and accent encoding | [DECIDED] rule 17, [ADR 0006](adr/0006-exercise-names-and-muscle-groups.md) | A wrong merge creates a false record |
 | 5 | Records match the current history | [DECIDED] rule 19 | An outdated record is wrong |
 | 6 | Concurrent writes and resends are handled | [BRIEF] "same user logging same exercise at same time"; outcome [DECIDED] rule 9 | The lost set may be the best |
 | 7 | A documented timezone strategy | [BRIEF] "document your strategy"; *recommended*: "UTC storage recommended" | Decides the period |
@@ -59,13 +59,13 @@ Also checked, but not used to settle conflicts:
 
 ## Decisions for phase 3
 
-Hardest to reverse first. 1 to 3 get full agent rounds, the rest a short comparison table. "Q" is an open question in 01-business.md.
+Hardest to reverse first. 1 to 3 get full agent rounds, the rest a short comparison table.
 
 1. What does "date" mean, and how are the training day and an unfinished period determined? (rules 12, 13, 16, 18) Decided in [ADR 0001](adr/0001-date-is-the-training-day.md).
 2. Which database, how is data organised, and how are records determined so they always match the history? (rule 19) Decided in [ADR 0002](adr/0002-postgresql-records-computed-on-read.md).
 3. How is a resend recognised, and how are concurrent writes handled? (rule 9) Decided in [ADR 0003](adr/0003-resend-key-on-entries.md).
 4. What does the caller get when part of a request is invalid? Are zero reps invalid? (rules 10, 14) Decided in [ADR 0004](adr/0004-invalid-input-is-refused.md).
 5. How is weight represented, converted and compared? (rule 11) Decided in [ADR 0005](adr/0005-exact-decimal-weights.md).
-6. How are exercises identified and linked to muscle groups, including those with none? (Q3; rule 17)
+6. How are exercises identified and linked to muscle groups, including those with none? (rules 17, 20) Decided in [ADR 0006](adr/0006-exercise-names-and-muscle-groups.md).
 7. How is history split into pages so that nothing is missed or repeated when new entries arrive?
 8. Which framework is used, and how does the code access data?

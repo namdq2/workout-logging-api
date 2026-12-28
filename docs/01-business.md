@@ -79,9 +79,10 @@ A wrong record can look exactly like a right one. A record is a maximum, so one 
 | 14 | A set with zero reps is stored but never holds a record | [DECIDED] [ADR 0004](adr/0004-invalid-input-is-refused.md). Otherwise 120 kg × 0 would give an estimated 1RM of 120 kg. Risk: an empty box sent as zero enters the history unnoticed. |
 | 15 | A set with zero weight can be logged | [DECIDED] [ADR 0004](adr/0004-invalid-input-is-refused.md). Risk: progress in bodyweight exercises shows as zero. |
 | 16 | An unfinished period can be compared with a full one. Each period always shows its dates, and an unfinished one is marked as unfinished. A period is unfinished until its last day has ended everywhere on Earth. | [DECIDED] [ADR 0001](adr/0001-date-is-the-training-day.md) |
-| 17 | Two names are the same exercise only if they differ in upper or lower case or in extra spaces. Synonyms are never guessed. | [DECIDED] Merging two exercises by mistake creates a false record. |
+| 17 | Two names are the same exercise only if they differ in upper or lower case, in extra spaces, or in how the computer encodes the same accented letter. Synonyms are never guessed. | [DECIDED] Merging two exercises by mistake creates a false record. [ADR 0006](adr/0006-exercise-names-and-muscle-groups.md) |
 | 18 | If a best is equalled, the earliest date within the period counts. On the same day, the set logged first counts. Within one request, the order sent counts. | [DECIDED] The earliest date is the day the client first achieved it. The order within one day is a convention, and does not say which set was performed first. [ADR 0001](adr/0001-date-is-the-training-day.md) |
 | 19 | Records always match the history as it is now. A workout logged late, or an entry corrected in the future, updates every record it affects. | [DECIDED] |
+| 20 | An exercise with no muscle group appears in the history, marked as having none. It does not appear when the history is filtered by muscle group. | [DECIDED] [ADR 0006](adr/0006-exercise-names-and-muscle-groups.md). Risk: a filtered history can miss exercises that nobody has assigned yet. |
 
 ## Core and supporting
 
@@ -102,7 +103,3 @@ A wrong record can look exactly like a right one. A record is a maximum, so one 
 - [ASSUMPTION] After opening the data, the coach decides the load. Risk: see "The problem".
 - [ASSUMPTION] Either the client or the coach may log. Who coaches whom is handled elsewhere. Risk: nobody is defined as the authority when they disagree about a set.
 - [ASSUMPTION] Weight is taken exactly as entered, with no adjustment for dumbbell pairs, assisted machines or bodyweight. Risk: logging one dumbbell and later the pair doubles a record, and on an assisted machine a higher number can mean an easier set.
-
-## Open questions for phase 3
-
-3. How does an exercise with no muscle group appear in a filtered history?
