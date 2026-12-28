@@ -74,13 +74,13 @@ A wrong record can look exactly like a right one. A record is a maximum, so one 
 | 9 | No real set is lost. Two identical entries are two efforts, and both are kept. The same entry sent again by mistake is kept once. The content alone cannot tell them apart, so the sender must say it is a resend. | [DECIDED] The brief names the case without saying what to do: [BRIEF] "Concurrent writes: same user logging same exercise at same time" |
 | 10 | Invalid input is refused, never repaired or guessed, including a missing unit | [ASSUMPTION] The brief lists the cases but only asks to handle them "gracefully". Risk: more rejected entries. |
 | 11 | The display unit never changes which set wins | [ASSUMPTION] Risk: two readers see different records. |
-| 12 | A workout belongs to the client's training day | [ASSUMPTION] Risk: if "date" means a moment, sets can fall in the wrong month. [BRIEF] "Timezone handling: document your strategy (UTC storage recommended, explain trade-offs)" leans towards a moment, while the business needs the client's training day. Phase 3 decides. |
+| 12 | A workout belongs to the client's training day. The day is recorded as given and never converted to another timezone. A day that has not started anywhere on Earth is refused. | [DECIDED] [ADR 0001](adr/0001-date-is-the-training-day.md). Risk: a caller who sends the wrong day puts the set in the wrong period, and this cannot be detected. |
 | 13 | "PR this month" is the best set within the month. It is not called an all-time record unless it is also the best of the whole history. | [DECIDED] The brief compares two months: "PR this month vs last month". A month may have no newly set record, so those cannot be compared. |
 | 14 | A set with zero reps never holds a record | [ASSUMPTION] Otherwise 120 kg × 0 would give an estimated 1RM of 120 kg. Risk: low, unless failed attempts should count. Phase 3 decides whether such a set is stored or refused. |
 | 15 | A set with zero weight can be logged | [ASSUMPTION] Risk: progress in bodyweight exercises shows as zero. |
-| 16 | An unfinished period can be compared with a full one. Each period always shows its dates, and an unfinished one is marked as unfinished. | [DECIDED] |
+| 16 | An unfinished period can be compared with a full one. Each period always shows its dates, and an unfinished one is marked as unfinished. A period is unfinished until its last day has ended everywhere on Earth. | [DECIDED] [ADR 0001](adr/0001-date-is-the-training-day.md) |
 | 17 | Two names are the same exercise only if they differ in upper or lower case or in extra spaces. Synonyms are never guessed. | [DECIDED] Merging two exercises by mistake creates a false record. |
-| 18 | If a best is equalled, the earliest date within the period counts. The order within one day waits for the phase 3 decision on "date". | [DECIDED] It is the day the client first achieved it. |
+| 18 | If a best is equalled, the earliest date within the period counts. On the same day, the set logged first counts. Within one request, the order sent counts. | [DECIDED] The earliest date is the day the client first achieved it. The order within one day is a convention, and does not say which set was performed first. [ADR 0001](adr/0001-date-is-the-training-day.md) |
 | 19 | Records always match the history as it is now. A workout logged late, or an entry corrected in the future, updates every record it affects. | [DECIDED] |
 
 ## Core and supporting
@@ -105,7 +105,5 @@ A wrong record can look exactly like a right one. A record is a maximum, so one 
 
 ## Open questions for phase 3
 
-1. Is "date" a day or a moment? [BRIEF] "Timezone handling: document your strategy (UTC storage recommended, explain trade-offs)" leans towards a moment, while the business needs the client's training day.
 2. If one exercise in a bulk request is invalid, what happens to the rest?
 3. How does an exercise with no muscle group appear in a filtered history?
-4. Is a workout dated in the future accepted? A date mistyped into next month puts a record in the wrong period.

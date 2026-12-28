@@ -6,7 +6,7 @@
 
 | Rank | Goal | Check |
 | --- | --- | --- |
-| 1 | **Records are right** | 1,000 random histories against a separate, independent calculation: **0 differences** in value, date or source set. Data mixes kg and lb, ties, late entries, zero reps, workouts close to a month boundary, and clients in several timezones. |
+| 1 | **Records are right** | 1,000 random histories against a separate, independent calculation: **0 differences** in value, date or source set. Data mixes kg and lb, ties, late entries, zero reps, and workouts close to a month boundary. The results are the same whatever timezone the server runs in. |
 | 2 | **No set is lost or doubled** | 100 entries at the same time for one client and exercise: **exactly 100** kept. One entry sent 10 times, some copies at the same time: **exactly 1** kept. |
 | 3 | **Fast on a long history** | 95% of requests to log, read history and read records finish within **200 ms**, 10 at a time. Measured on the owner's machine with docker compose. One client has 50,000 entries of 4 sets, half of them for one exercise. |
 
@@ -28,7 +28,7 @@ Also checked, but not used to settle conflicts:
 | 5 | Records match the current history | [DECIDED] rule 19 | An outdated record is wrong |
 | 6 | Concurrent writes and resends are handled | [BRIEF] "same user logging same exercise at same time"; outcome [DECIDED] rule 9 | The lost set may be the best |
 | 7 | A documented timezone strategy | [BRIEF] "document your strategy"; *recommended*: "UTC storage recommended" | Decides the period |
-| 8 | Workouts belong to the client's day | [ASSUMPTION] rule 12. Risk: wrong month | Decides the period |
+| 8 | Workouts belong to the client's day | [DECIDED] rule 12, [ADR 0001](adr/0001-date-is-the-training-day.md) | Decides the period |
 | 9 | Bad input is handled | [BRIEF] "unsupported weight units", "null date, negative weight/reps, empty sets array". Refusing: [ASSUMPTION] rule 10. Risk: more rejections | -100 kg × -10 gives volume 1,000 |
 | 10 | Zero reps hold no record | [ASSUMPTION] rule 14. Risk: low | 120 kg × 0 estimates 120 kg |
 | 11 | Bulk logging | [BRIEF] "multiple exercises in a single request" | Sets can go missing unseen |
@@ -61,7 +61,7 @@ Also checked, but not used to settle conflicts:
 
 Hardest to reverse first. 1 to 3 get full agent rounds, the rest a short comparison table. "Q" is an open question in 01-business.md.
 
-1. What does "date" mean, and how are the training day and an unfinished period determined? (Q1, Q4; rules 12, 13, 16, 18)
+1. What does "date" mean, and how are the training day and an unfinished period determined? (rules 12, 13, 16, 18) Decided in [ADR 0001](adr/0001-date-is-the-training-day.md).
 2. Which database, how is data organised, and how are records determined so they always match the history? (rule 19)
 3. How is a resend recognised, and how are concurrent writes handled? (rule 9)
 4. What does the caller get when part of a request is invalid? Are zero reps invalid? (Q2; rules 10, 14)
