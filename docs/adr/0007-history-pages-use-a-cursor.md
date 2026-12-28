@@ -20,8 +20,8 @@ Option 1.
 
 - **Order:** newest training day first, then the highest entry id. No two entries share a position.
 - **Page:** 20 entries by default, at most 100. The answer has `nextCursor`, which is null on the last page.
-- **Cursor:** the day, the id and a mark of the filters after normalising. It is encoded, and callers must not build it themselves. A damaged cursor gets 400.
-- **Changing a filter** halfway gets 400 and a message to start again. Without this, newer matches would be missing and nothing would show it. Changing the unit or the page size is allowed.
+- **Cursor:** the day, the id and a mark of the client and the filters after normalising. It is encoded, and callers must not build it themselves. A damaged cursor gets 400.
+- **Changing the client or a filter** halfway gets 400 and a message to start again. Without this, newer matches would be missing and nothing would show it. Changing the unit or the page size is allowed.
 - **Index:** one more on `entries`: client, training day, id.
 - **No total**, because the brief does not ask for it. Counting took 17 to 36 ms, so it can be added later.
 

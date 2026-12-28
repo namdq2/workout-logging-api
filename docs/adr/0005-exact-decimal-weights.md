@@ -20,7 +20,7 @@ Option 1.
 
 - **Stored:** the weight and unit as entered, and the exact kg. 225 lb is 102.05828325 kg.
 - **Accepted:** up to 3 decimals. More are refused, not rounded. At most 5,000 kg after conversion, and 10,000 reps.
-- **Converted** in one file, with decimal.js. A unit is one line there: its name and its exact value in kg. The database has no list of units, so adding stone needs no migration.
+- **Converted** in one file, with decimal.js. A unit is one line there: its name and its exact value in kg. The database has no list of units, so adding stone needs no migration. Input checks, their error messages and the `unit` parameter take the list from this file.
 - **Compared** in SQL, always in kg, so the display unit never changes the winner (rule 11).
 - **Shown:** in the unit asked for, kg by default, as a JSON number. Every set also shows its original weight and unit. If the unit asked for is the original one, the original number is returned. Converted values and estimates are rounded to 2 decimals.
 

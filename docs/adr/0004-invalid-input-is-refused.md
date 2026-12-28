@@ -20,6 +20,7 @@ Option 1.
 
 - **Zero reps or zero weight:** stored and shown in the history. A set with zero reps never holds a record (rule 14).
 - **400, with every error in one list:** a missing or unknown unit, a negative number, an empty list, a name or `userId` that is empty, longer than 100 characters or contains a NUL character. Each error gives its place, such as `entries[1].sets[0].unit`.
+- **Reps are whole numbers**, else 400. [ASSUMPTION] The brief does not say so. Risk: a half rep cannot be logged.
 - **Unknown fields are refused**, in the body and in filters. If a misspelled filter were ignored, the caller would get the whole history and not notice.
 - **Size:** at most 30 exercises per request and 30 sets per exercise, else 400. A body over 100 KB gets 413. All three limits are configuration.
 - **No data:** 200, an empty result and a message. A range that ends before it starts is an error.
