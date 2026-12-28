@@ -1,0 +1,79 @@
+# 0003. The caller marks a resend with a key, stored on the entries
+
+Status: accepted, 2026-12-29. Tags and rules: [01-business.md](../01-business.md). Goals: [02-constraints.md](../02-constraints.md).
+
+## Context
+
+- [BRIEF] "Concurrent writes: same user logging same exercise at same time"
+- Two identical entries are two efforts, and a resend is kept once. Content alone cannot tell them apart, so the sender must say it (rule 9). No field in the brief does this.
+- Different writes at the same time are already safe: each one only adds rows ([ADR 0002](0002-postgresql-records-computed-on-read.md)).
+
+## Options
+
+1. **One key per request, stored on its entries.**
+2. **One key per request, in its own table** with a copy of the content.
+3. **One key per entry**, inside the body.
+
+## Decision
+
+Option 1. The key is optional.
+
+- **Key:** the `Idempotency-Key` header, 1 to 100 characters, compared exactly as sent. An empty or longer key gets 400. It belongs to one client, so two clients may use the same key. It never expires.
+- **Stored:** each entry has the key, or nothing, and its position in the request. Client, key and position are unique together. Entries without a key never conflict.
+- **A request is accepted or refused as a whole.** If any part is invalid, nothing is stored and all errors are returned together. This settles that part of decision 4.
+
+**One write**
+1. Validate. If anything is wrong, answer 400. The key stays unused, so the corrected request may use it.
+2. In one transaction, insert the first entry **alone**, doing nothing if the key is taken.
+3. Inserted: add its sets and the other entries, and commit.
+4. Not inserted: read the stored entries **in a separate statement** and compare them with the request.
+
+| Outcome | Answer |
+| --- | --- |
+| Saved now | 201 and the entries |
+| Resend with the same content | 200 and the same entries, with the same ids |
+| Same key, different content | 422. The message says the key was already used for a workout with other content, that nothing was changed, and that a new key adds another workout and does not correct the first. It lists the stored entry ids. |
+| The first copy is still running, or no connection is free | 503 with `Retry-After: 1`: "Not confirmed. Send again with the same key." |
+
+**Time limits**
+
+| Limit | Value | Why |
+| --- | --- | --- |
+| Waiting for the first copy (`lock_timeout`) | 1 s | A write normally takes a few milliseconds |
+| Whole transaction (`transaction_timeout`) | 5 s | A copy that hangs cannot hold the key longer |
+| Waiting for a free connection, pool of 10 | 2 s | Fail clearly instead of queueing without end |
+
+A waiting copy holds a connection, so the 1 s limit also protects the pool. Each write uses one connection only. If it needed a second one, waiting copies could block the copy they wait for.
+
+We use 503 where the [draft standard for this header](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) suggests 409. [ASSUMPTION] Some apps treat every 4xx as final and would drop the workout. Risk: monitoring counts these as server errors.
+
+## Reason
+
+The owner's reason:
+
+> Only the caller knows whether this is a resend or another workout, so the caller must say so. A key on the entries is saved or lost together with the sets, and there is no second copy to drift. It is optional, because a request with only the brief's fields must work.
+
+## Trial
+
+PostgreSQL 18.6, 3 exercises of 4 sets per request, a pool of 10. No HTTP. The two cases with a slow or hanging first copy used a smaller request, two entries without sets. The scripts were temporary, so these cases become tests in the repo.
+
+| Case | Result |
+| --- | --- |
+| 10 copies at once | One 201, nine 200, one workout |
+| 10 copies, the first fails | Exactly one waiting copy saves it |
+| 100 kg becomes 105 kg, or one exercise more or fewer | 422, nothing changed |
+| Client or database killed before commit | Nothing left behind, the resend gets 201 |
+| First copy hangs, resend every second | Refused twice, saved after 5.0 s |
+| First copy takes 3 s, nine copies wait | All nine get the time limit after 1 s. 100 other writes are all kept, the slowest in 1.1 s |
+| 100 different requests at once | All 100 kept, in 68 ms |
+
+**Why a separate statement:** a PostgreSQL statement sees only data committed before it started. A copy that claims the key and reads the entries in one statement started before the first copy committed. In the trial it found 0 rows. A second statement sees them.
+
+## Consequences
+
+- **Known limit: without a key, a request sent twice is stored twice.** Records stay right, but the history does not. The README's curl examples create a new key each time.
+- **The README recommends a UUID, created when the form opens, not when Save is pressed.** Otherwise a double tap makes two keys and two workouts. The app keeps the key until it gets 200 or 201.
+- **Decisions 5 and 6 must not cause false refusals.** The request and the stored entry go through the same conversion before they are compared, and extra decimals are refused, not rounded.
+- **Why not option 3:** in the trial, two requests with the same two entries in opposite order blocked each other, and one failed. It would fit better if valid parts of a bad request were kept.
+
+**Moving to option 2, when editing entries is allowed.** An edited entry no longer matches its original request, so a late resend would get 422. Before the first edit: create the table, fill it from the entries, write to both, then compare with the table. This is cheap only while no entry has been edited. The API does not change.

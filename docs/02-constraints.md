@@ -7,7 +7,7 @@
 | Rank | Goal | Check |
 | --- | --- | --- |
 | 1 | **Records are right** | 1,000 random histories against a separate, independent calculation: **0 differences** in value, date or source set. Data mixes kg and lb, ties, late entries, zero reps, and workouts close to a month boundary. The results are the same whatever timezone the server runs in. |
-| 2 | **No set is lost or doubled** | 100 entries at the same time for one client and exercise: **exactly 100** kept. One entry sent 10 times, some copies at the same time: **exactly 1** kept. |
+| 2 | **No set is lost or doubled** | 100 entries at the same time for one client and exercise: **exactly 100** kept. One entry sent 10 times with the same key, some copies at the same time: **exactly 1** kept. |
 | 3 | **Fast on a long history** | 95% of requests to log, read history and read records finish within **200 ms**, 10 at a time. Measured on the owner's machine with docker compose. One client has 50,000 entries of 4 sets, half of them for one exercise. |
 
 [DECIDED] When goals conflict, the higher one wins. The owner's reasons: a wrong record can lead the coach to a wrong decision. If sets can be lost, records cannot be trusted. Fast but wrong is useless. Only the 50,000 comes from the brief. All other numbers, including 200 ms, are our own.
@@ -63,8 +63,8 @@ Hardest to reverse first. 1 to 3 get full agent rounds, the rest a short compari
 
 1. What does "date" mean, and how are the training day and an unfinished period determined? (rules 12, 13, 16, 18) Decided in [ADR 0001](adr/0001-date-is-the-training-day.md).
 2. Which database, how is data organised, and how are records determined so they always match the history? (rule 19) Decided in [ADR 0002](adr/0002-postgresql-records-computed-on-read.md).
-3. How is a resend recognised, and how are concurrent writes handled? (rule 9)
-4. What does the caller get when part of a request is invalid? Are zero reps invalid? (Q2; rules 10, 14)
+3. How is a resend recognised, and how are concurrent writes handled? (rule 9) Decided in [ADR 0003](adr/0003-resend-key-on-entries.md).
+4. What does the caller get when part of a request is invalid? Are zero reps invalid? (rules 10, 14) Partly decided in [ADR 0003](adr/0003-resend-key-on-entries.md): the whole request is refused, with all errors together.
 5. How is weight represented, converted and compared? (rule 11)
 6. How are exercises identified and linked to muscle groups, including those with none? (Q3; rule 17)
 7. How is history split into pages so that nothing is missed or repeated when new entries arrive?
