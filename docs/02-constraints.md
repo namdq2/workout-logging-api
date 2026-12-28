@@ -37,7 +37,7 @@ Also checked, but not used to settle conflicts:
 | 14 | Cheap new units and muscle groups | [BRIEF] *expected*: "should require minimal code changes", "should be configurable" | A wrong factor breaks comparison |
 | 15 | History: filters, chosen unit, pages | [BRIEF]; muscle group only "if exercise metadata is available" | None |
 | 16 | No data is not an error | [BRIEF] "return empty result with appropriate message" | Failure must not look like no data |
-| 17 | NodeJS; MongoDB or PostgreSQL | [BRIEF] "justify your choice"; *recommended*: "NestJS recommended" | See 3 |
+| 17 | NodeJS; MongoDB or PostgreSQL | [BRIEF] "justify your choice"; *recommended*: "NestJS recommended". Chosen: [ADR 0002](adr/0002-postgresql-records-computed-on-read.md), [ADR 0008](adr/0008-nestjs-and-drizzle.md) | See 3 |
 | 18 | Tests, logging, configuration | [BRIEF] *evaluated*: "We value test design over coverage %" | Tests are the evidence |
 
 ## Non-technical constraints
@@ -68,4 +68,4 @@ Hardest to reverse first. 1 to 3 get full agent rounds, the rest a short compari
 5. How is weight represented, converted and compared? (rule 11) Decided in [ADR 0005](adr/0005-exact-decimal-weights.md).
 6. How are exercises identified and linked to muscle groups, including those with none? (rules 17, 20) Decided in [ADR 0006](adr/0006-exercise-names-and-muscle-groups.md).
 7. How is history split into pages so that nothing is missed or repeated when new entries arrive? Decided in [ADR 0007](adr/0007-history-pages-use-a-cursor.md).
-8. Which framework is used, and how does the code access data?
+8. Which framework is used, and how does the code access data? Decided in [ADR 0008](adr/0008-nestjs-and-drizzle.md).
