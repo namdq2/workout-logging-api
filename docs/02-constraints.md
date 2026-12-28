@@ -67,5 +67,5 @@ Hardest to reverse first. 1 to 3 get full agent rounds, the rest a short compari
 4. What does the caller get when part of a request is invalid? Are zero reps invalid? (rules 10, 14) Decided in [ADR 0004](adr/0004-invalid-input-is-refused.md).
 5. How is weight represented, converted and compared? (rule 11) Decided in [ADR 0005](adr/0005-exact-decimal-weights.md).
 6. How are exercises identified and linked to muscle groups, including those with none? (rules 17, 20) Decided in [ADR 0006](adr/0006-exercise-names-and-muscle-groups.md).
-7. How is history split into pages so that nothing is missed or repeated when new entries arrive?
+7. How is history split into pages so that nothing is missed or repeated when new entries arrive? Decided in [ADR 0007](adr/0007-history-pages-use-a-cursor.md).
 8. Which framework is used, and how does the code access data?
