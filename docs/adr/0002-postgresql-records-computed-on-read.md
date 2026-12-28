@@ -1,0 +1,82 @@
+# 0002. PostgreSQL, one row per set, records determined on read
+
+Status: accepted, 2026-12-29. Tags and rules: [01-business.md](../01-business.md). Goals: [02-constraints.md](../02-constraints.md).
+
+## Context
+
+- [BRIEF] "MongoDB or PostgreSQL (justify your choice, explain schema design and indexing strategy)"
+- [BRIEF] "endpoints must perform well with 50,000+ workout entries per user"
+- Records must always match the history (rule 19). Being right ranks above being fast.
+- [ADR 0001](0001-date-is-the-training-day.md) needs a logging order that is unique and never changes.
+
+## Options
+
+1. **PostgreSQL, one row per set.** Records are found when they are read. Nothing about a record is stored.
+2. **PostgreSQL, bests stored on each entry.** Each entry keeps its own best set for each record type.
+3. **MongoDB, one document per entry.** Sets are inside the entry, with bests stored as in option 2.
+
+## Decision
+
+Option 1.
+
+- **`entries`**: `id` from a database sequence, client, exercise, training day, time received (UTC).
+- **`sets`**: entry `id` and set number as the key, reps, weight and unit as entered, weight in kg as an exact decimal. Client, exercise and training day are copied from the entry, because an index covers only one table.
+- **Indexes on `sets`**: client and exercise, then the training day; and one more per record type, on client, exercise, value, training day, entry `id` and set number. Sets with zero reps are left out (rule 14).
+- **Reading a record**: take the first set in the order value, training day, entry `id`, set number. This is rule 18, and that row is the source set. One statement answers a whole request, so all records come from the same moment.
+- **Comparing estimated 1RM**: use `kg × (30 + reps)`. 30 × 50 and 37.5 × 40 are both exactly 1500. Divide by 30 only for display.
+- **Writing**: one transaction for the whole request. Entry ids follow the order sent. No record is read or updated.
+
+Weight details are left to decision 5, and how an exercise is identified to decision 6.
+
+**The copied columns cannot drift.** A foreign key from `sets` covers entry `id`, client, exercise and training day together, and all four are NOT NULL. We tested it on PostgreSQL 18.6:
+- a set that differs from its entry, or has no day, is refused
+- changing the day on the set only, or on the entry only, is refused
+- if editing is allowed later, the key gets `ON UPDATE CASCADE`. Changing the entry then changed its sets in the same statement.
+
+## Reason
+
+The owner's reason:
+
+> Records that are not stored cannot be out of date, and being right ranks above being fast. Option 2 is faster, but option 1 is already under 200 ms. PostgreSQL calculates decimals exactly, provides sequence numbers, and writes several exercises in one transaction with nothing extra to set up.
+
+## Measurements
+
+95th percentile, 10 requests at a time. Every answer matched a separate calculation.
+
+| | Option 1 | Option 2 | Option 3 |
+| --- | --- | --- | --- |
+| Three all-time records | 4 ms | 3 ms | 11 ms |
+| This month and last month | 15 ms | 10 ms | 29 ms |
+| Two months of very light training | **92 ms** | 34 ms | 60 ms |
+| Two halves of the whole history | 15 ms | 12 ms | 52 ms |
+| Log one entry of 4 sets | 6 ms | 7 ms | 8 ms |
+
+- **Conditions:** PostgreSQL 18.6 and MongoDB 8.0 in Docker on an Apple M1 Pro, with 2 CPUs shared with other idle containers. One client with 50,000 entries of 4 sets, half for one exercise, and 50,000 entries from other clients. Spreading them over five years is our assumption.
+- **Limits:** database and driver only, **no HTTP and no application code**. The scripts were temporary and are not in the repo. The phase 6 load test replaces these numbers.
+- **Harder cases for option 1, two light months:** 127 ms on PostgreSQL 17, 111 ms with weights in steps of 0.1.
+- **Rejected:** only the training day index, 423 ms for all-time records. Copying a period before choosing, 400 ms for the two halves.
+- **100 entries at the same time:** options 1 and 3 kept all 100 and returned the new record. Option 2 was not tested.
+
+## Conditions
+
+1. **Record queries are planned for the real dates of each request.** By default PostgreSQL may reuse one general plan. In our check it did so from the 6th run, and the two halves took 86 ms instead of 0.5 ms for one request. Connections therefore set `plan_cache_mode = force_custom_plan`.
+2. **A test detects a reused plan.** It runs the real comparison query 12 times on one connection, then requires `generic_plans = 0` in `pg_prepared_statements`. With the default setting our check showed 7.
+3. **The phase 6 load test includes two months of very light training**, the slowest case.
+4. **The version is fixed at `postgres:18.6-alpine`**, in Docker and in tests. PostgreSQL 18 [added skip scans](https://www.postgresql.org/docs/18/release-18.html), which these queries use. Before a major upgrade, measure again. Text keys use the `C` collation, so a change of operating system cannot reorder them.
+
+## Moving to option 2
+
+**When:** record reads through HTTP go over 200 ms, and the plans have been checked first.
+**How:** (1) add the best values and set numbers to `entries`; (2) fill them for new entries in the same transaction; (3) fill old entries from their sets; (4) run both methods on the goal 1 histories and require 0 differences; (5) switch reads, then remove the old indexes. The API does not change and no data is lost.
+**Price:** the winner is then partly chosen when writing, so a mistake there is stored. Editing must recalculate the entry.
+
+## Why not MongoDB
+
+**The strongest case for it:** an entry with its sets is one natural document. Logging one exercise needs no transaction, no columns are copied, and all three goals can be met. The independent reviewer said it "loses narrowly".
+**Why we still did not choose it:** a request with several exercises needs a transaction, and so a replica set. The logging order needs a counter we write ourselves. To rank by index, each entry must store its own bests, which is the price of option 2. Moving there later would be expensive: schema, queries and transactions all change.
+
+## Other consequences
+
+- The four indexes on `sets` take about three times the space of the table.
+- If two equal sets are logged at the same moment, the lower `id` may be saved second and become the source set. The value and date do not change.
+- The training day must be read as text. Some drivers turn it into a local time, which can move it by a day.

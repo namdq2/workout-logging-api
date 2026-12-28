@@ -62,7 +62,7 @@ Also checked, but not used to settle conflicts:
 Hardest to reverse first. 1 to 3 get full agent rounds, the rest a short comparison table. "Q" is an open question in 01-business.md.
 
 1. What does "date" mean, and how are the training day and an unfinished period determined? (rules 12, 13, 16, 18) Decided in [ADR 0001](adr/0001-date-is-the-training-day.md).
-2. Which database, how is data organised, and how are records determined so they always match the history? (rule 19)
+2. Which database, how is data organised, and how are records determined so they always match the history? (rule 19) Decided in [ADR 0002](adr/0002-postgresql-records-computed-on-read.md).
 3. How is a resend recognised, and how are concurrent writes handled? (rule 9)
 4. What does the caller get when part of a request is invalid? Are zero reps invalid? (Q2; rules 10, 14)
 5. How is weight represented, converted and compared? (rule 11)
