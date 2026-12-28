@@ -23,7 +23,7 @@ Also checked, but not used to settle conflicts:
 | --- | --- | --- | --- |
 | 1 | Three dated records, compared across periods | [BRIEF] "max weight", "reps × weight", "weight × (1 + reps/30)", "Include the date each PR was achieved", "Support comparing PRs across a time range" | Defines them |
 | 2 | Original and kg values both stored | [BRIEF] "store a normalized value (kg) alongside the original" | The original is the evidence |
-| 3 | Calculation error never changes the winner | [DECIDED] from goal 1 | JavaScript numbers break the tie of 30 kg × 20 and 37.5 kg × 10 |
+| 3 | Calculation error never changes the winner | [DECIDED] from goal 1, [ADR 0005](adr/0005-exact-decimal-weights.md) | JavaScript numbers break the tie of 30 kg × 20 and 37.5 kg × 10 |
 | 4 | Names match only by case and spacing | [DECIDED] rule 17 | A wrong merge creates a false record |
 | 5 | Records match the current history | [DECIDED] rule 19 | An outdated record is wrong |
 | 6 | Concurrent writes and resends are handled | [BRIEF] "same user logging same exercise at same time"; outcome [DECIDED] rule 9 | The lost set may be the best |
@@ -65,7 +65,7 @@ Hardest to reverse first. 1 to 3 get full agent rounds, the rest a short compari
 2. Which database, how is data organised, and how are records determined so they always match the history? (rule 19) Decided in [ADR 0002](adr/0002-postgresql-records-computed-on-read.md).
 3. How is a resend recognised, and how are concurrent writes handled? (rule 9) Decided in [ADR 0003](adr/0003-resend-key-on-entries.md).
 4. What does the caller get when part of a request is invalid? Are zero reps invalid? (rules 10, 14) Decided in [ADR 0004](adr/0004-invalid-input-is-refused.md).
-5. How is weight represented, converted and compared? (rule 11)
+5. How is weight represented, converted and compared? (rule 11) Decided in [ADR 0005](adr/0005-exact-decimal-weights.md).
 6. How are exercises identified and linked to muscle groups, including those with none? (Q3; rule 17)
 7. How is history split into pages so that nothing is missed or repeated when new entries arrive?
 8. Which framework is used, and how does the code access data?
