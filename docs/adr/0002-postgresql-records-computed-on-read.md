@@ -57,6 +57,7 @@ The owner's reason:
 - **Rejected:** only the training day index, 423 ms for all-time records. Copying a period before choosing, 400 ms for the two halves.
 - **Also rejected: storing the best of each day**, per client, exercise and record type.
   - It took 109 ms for the two halves, against 15 ms for option 1. Every write must update one more table. Editing or deleting the best set means scanning that day's sets again.
+  - The real reasons not to store records: the brief compares any date range ([BRIEF] "Support comparing PRs across a time range"), so a stored record for each month or for all time cannot answer every request. The best of each day can, but it must still be combined on read, and calculating from the sets is already fast enough.
   - Concurrent writes are not the reason. An update that applies only when the new set is better handles them: 100 entries at the same time were all kept, with the right record.
   - It would fit a screen that shows the records of many clients at once. The brief does not ask for one.
 - **100 entries at the same time:** options 1 and 3 kept all 100 and returned the new record. Option 2 was not tested.
@@ -64,7 +65,8 @@ The owner's reason:
 ## Conditions
 
 1. **Record queries are planned for the real dates of each request.** By default PostgreSQL may reuse one general plan. In our check it did so from the 6th run, and the two halves took 86 ms instead of 0.5 ms for one request. Connections therefore set `plan_cache_mode = force_custom_plan`.
-2. **A test detects a reused plan.** It runs the real comparison query 12 times on one connection, then requires `generic_plans = 0` in `pg_prepared_statements`. With the default setting our check showed 7.
+2. **A test detects a reused plan.** It runs the real comparison query 12 times on one connection, **under a statement name**. It then requires that name in `pg_prepared_statements`, with `custom_plans = 12` and `generic_plans = 0`. With the default setting our check showed 7 generic plans.
+   - Corrected on 2026-12-29. The first version did not ask for a name. Unnamed statements are not listed in that view, so the test would have passed without checking anything. See [ADR 0008](0008-nestjs-and-drizzle.md).
 3. **The phase 6 load test includes two months of very light training**, the slowest case.
 4. **The version is fixed at `postgres:18.6-alpine`**, in Docker and in tests. PostgreSQL 18 [added skip scans](https://www.postgresql.org/docs/18/release-18.html), which these queries use. Before a major upgrade, measure again. Text keys use the `C` collation, so a change of operating system cannot reorder them.
 
