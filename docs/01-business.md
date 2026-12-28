@@ -72,7 +72,7 @@ A wrong record can look exactly like a right one. A record is a maximum, so one 
 | 7 | A record shows its source set | [DECIDED] |
 | 8 | An estimated 1RM is always labelled as an estimate | [DECIDED] |
 | 9 | No real set is lost. Two identical entries are two efforts, and both are kept. The same entry sent again by mistake is kept once. The content alone cannot tell them apart, so the sender must say it is a resend. | [DECIDED] The brief names the case without saying what to do: [BRIEF] "Concurrent writes: same user logging same exercise at same time" |
-| 10 | Invalid input is refused, never repaired or guessed, including a missing unit | [ASSUMPTION] The brief lists the cases but only asks to handle them "gracefully". Risk: more rejected entries. |
+| 10 | Invalid input is refused, never repaired or guessed, including a missing unit. If one part of a request is invalid, nothing in it is stored, and all errors are returned together. | [ASSUMPTION] The brief lists the cases but only asks to handle them "gracefully". Risk: more rejected entries. [DECIDED] The whole request is refused: [ADR 0003](adr/0003-resend-key-on-entries.md) |
 | 11 | The display unit never changes which set wins | [ASSUMPTION] Risk: two readers see different records. |
 | 12 | A workout belongs to the client's training day. The day is recorded as given and never converted to another timezone. A day that has not started anywhere on Earth is refused. | [DECIDED] [ADR 0001](adr/0001-date-is-the-training-day.md). Risk: a caller who sends the wrong day puts the set in the wrong period, and this cannot be detected. |
 | 13 | "PR this month" is the best set within the month. It is not called an all-time record unless it is also the best of the whole history. | [DECIDED] The brief compares two months: "PR this month vs last month". A month may have no newly set record, so those cannot be compared. |
@@ -105,5 +105,4 @@ A wrong record can look exactly like a right one. A record is a maximum, so one 
 
 ## Open questions for phase 3
 
-2. If one exercise in a bulk request is invalid, what happens to the rest?
 3. How does an exercise with no muscle group appear in a filtered history?
