@@ -55,6 +55,10 @@ The owner's reason:
 - **Limits:** database and driver only, **no HTTP and no application code**. The scripts were temporary and are not in the repo. The phase 6 load test replaces these numbers.
 - **Harder cases for option 1, two light months:** 127 ms on PostgreSQL 17, 111 ms with weights in steps of 0.1.
 - **Rejected:** only the training day index, 423 ms for all-time records. Copying a period before choosing, 400 ms for the two halves.
+- **Also rejected: storing the best of each day**, per client, exercise and record type.
+  - It took 109 ms for the two halves, against 15 ms for option 1. Every write must update one more table. Editing or deleting the best set means scanning that day's sets again.
+  - Concurrent writes are not the reason. An update that applies only when the new set is better handles them: 100 entries at the same time were all kept, with the right record.
+  - It would fit a screen that shows the records of many clients at once. The brief does not ask for one.
 - **100 entries at the same time:** options 1 and 3 kept all 100 and returned the new record. Option 2 was not tested.
 
 ## Conditions
