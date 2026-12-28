@@ -15,7 +15,7 @@ Coaches write workout programs for clients. Clients train, and their sets are lo
 
 ## What matters most
 
-> **Every personal record is true.** It is the best set the client logged, for that exercise, in that period, and it can be traced back to that set.
+> **Every personal record is true.** It is the best set logged for the client, for that exercise, in that period, and it can be traced back to that set.
 
 [DECIDED] The owner's reasons:
 
@@ -76,11 +76,11 @@ A wrong record can look exactly like a right one. A record is a maximum, so one 
 | 11 | The display unit never changes which set wins | [ASSUMPTION] Risk: two readers see different records. |
 | 12 | A workout belongs to the client's training day | [ASSUMPTION] Risk: if "date" means a moment, sets can fall in the wrong month. [BRIEF] "Timezone handling: document your strategy (UTC storage recommended, explain trade-offs)" leans towards a moment, while the business needs the client's training day. Phase 3 decides. |
 | 13 | "PR this month" is the best set within the month. It is not called an all-time record unless it is also the best of the whole history. | [DECIDED] The brief compares two months: "PR this month vs last month". A month may have no newly set record, so those cannot be compared. |
-| 14 | A set with zero reps never holds a record | [ASSUMPTION] Risk: failed attempts need another way to be logged. |
+| 14 | A set with zero reps never holds a record | [ASSUMPTION] Otherwise 120 kg × 0 would give an estimated 1RM of 120 kg. Risk: low, unless failed attempts should count. Phase 3 decides whether such a set is stored or refused. |
 | 15 | A set with zero weight can be logged | [ASSUMPTION] Risk: progress in bodyweight exercises shows as zero. |
 | 16 | An unfinished period can be compared with a full one. Each period always shows its dates, and an unfinished one is marked as unfinished. | [DECIDED] |
 | 17 | Two names are the same exercise only if they differ in upper or lower case or in extra spaces. Synonyms are never guessed. | [DECIDED] Merging two exercises by mistake creates a false record. |
-| 18 | If a best is equalled, the earliest date within the period counts. On the same day, the set logged first counts. | [DECIDED] It is the day the client first achieved it. |
+| 18 | If a best is equalled, the earliest date within the period counts. The order within one day waits for the phase 3 decision on "date". | [DECIDED] It is the day the client first achieved it. |
 | 19 | Records always match the history as it is now. A workout logged late, or an entry corrected in the future, updates every record it affects. | [DECIDED] |
 
 ## Core and supporting
@@ -93,7 +93,7 @@ A wrong record can look exactly like a right one. A record is a maximum, so one 
 - A correct record can still mislead. 40 kg × 30 gives an estimated 1RM of 80 kg, above the 77.5 kg from a real 75 kg single. Showing the source set lets the coach judge.
 - For a set of one rep, the brief's formula gives more than the weight really lifted: 75 kg × 1 gives 77.5 kg. We follow the formula exactly and label the result as an estimate.
 - Different rep ranges are hard to compare. Going from 100 kg × 3 to 80 kg × 10 lowers the estimate from 110 kg to 106.7 kg, which may only reflect a change of program.
-- A plausible typing mistake, such as 100 lb entered as 100 kg, cannot be detected with certainty. The brief does not ask for editing or deleting, so the false record stays. The source set lets a coach spot it, not remove it.
+- A plausible typing mistake, such as 100 lb entered as 100 kg, cannot be detected with certainty. The brief does not ask for editing or deleting, so a misleading record stays. It is still true by the definition above, because it matches what was logged. The source set lets a coach spot it, not remove it.
 - "Bench Press" and "BB Bench" keep separate records, and each may be lower than the client's real best.
 - When a best is equalled, the first set is shown even if a later one was better in another way. 100 kg × 1 in January stays the heaviest set after 100 kg × 5 in March. The estimated 1RM record shows that progress.
 
