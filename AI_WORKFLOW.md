@@ -17,3 +17,5 @@
 ## Where the AI was wrong
 
 ## What I rejected
+
+**An optional time-of-training field.** An independent review agent suggested adding it now, because that time can never be recovered later. I rejected it: a coach needs the day, and no feature in the brief uses the time. The decision and the objection are in [ADR 0001](docs/adr/0001-date-is-the-training-day.md).
