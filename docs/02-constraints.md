@@ -29,8 +29,8 @@ Also checked, but not used to settle conflicts:
 | 6 | Concurrent writes and resends are handled | [BRIEF] "same user logging same exercise at same time"; outcome [DECIDED] rule 9 | The lost set may be the best |
 | 7 | A documented timezone strategy | [BRIEF] "document your strategy"; *recommended*: "UTC storage recommended" | Decides the period |
 | 8 | Workouts belong to the client's day | [DECIDED] rule 12, [ADR 0001](adr/0001-date-is-the-training-day.md) | Decides the period |
-| 9 | Bad input is handled | [BRIEF] "unsupported weight units", "null date, negative weight/reps, empty sets array". Refusing: [ASSUMPTION] rule 10. Risk: more rejections | -100 kg × -10 gives volume 1,000 |
-| 10 | Zero reps hold no record | [ASSUMPTION] rule 14. Risk: low | 120 kg × 0 estimates 120 kg |
+| 9 | Bad input is handled | [BRIEF] "unsupported weight units", "null date, negative weight/reps, empty sets array". Refusing: [DECIDED] rule 10. Risk: more rejections | -100 kg × -10 gives volume 1,000 |
+| 10 | Zero reps hold no record | [DECIDED] rule 14 | 120 kg × 0 estimates 120 kg |
 | 11 | Bulk logging | [BRIEF] "multiple exercises in a single request" | Sets can go missing unseen |
 | 12 | No authentication | [BRIEF] "pass userId as a parameter" | A wrong `userId` spoils others' records |
 | 13 | Large histories | [BRIEF] "50,000+ workout entries per user" | Speed must not use old or partial data |
@@ -64,7 +64,7 @@ Hardest to reverse first. 1 to 3 get full agent rounds, the rest a short compari
 1. What does "date" mean, and how are the training day and an unfinished period determined? (rules 12, 13, 16, 18) Decided in [ADR 0001](adr/0001-date-is-the-training-day.md).
 2. Which database, how is data organised, and how are records determined so they always match the history? (rule 19) Decided in [ADR 0002](adr/0002-postgresql-records-computed-on-read.md).
 3. How is a resend recognised, and how are concurrent writes handled? (rule 9) Decided in [ADR 0003](adr/0003-resend-key-on-entries.md).
-4. What does the caller get when part of a request is invalid? Are zero reps invalid? (rules 10, 14) Partly decided in [ADR 0003](adr/0003-resend-key-on-entries.md): the whole request is refused, with all errors together.
+4. What does the caller get when part of a request is invalid? Are zero reps invalid? (rules 10, 14) Decided in [ADR 0004](adr/0004-invalid-input-is-refused.md).
 5. How is weight represented, converted and compared? (rule 11)
 6. How are exercises identified and linked to muscle groups, including those with none? (Q3; rule 17)
 7. How is history split into pages so that nothing is missed or repeated when new entries arrive?
