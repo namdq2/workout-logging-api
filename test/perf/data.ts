@@ -44,25 +44,29 @@ export async function fillDatabase(client: pg.Client): Promise<void> {
     [FIRST_DAY, LAST_DAY, CLIENT_ENTRIES, CLIENT, EXERCISE],
   );
 
-  // Half of the entries are in lb. Heavy sets have 60 to 160 kg or 135 to 355 lb, and light ones
-  // 5 to 20 kg or 10 to 45 lb. 1 of 13 sets has 0 reps, and never holds a record.
+  // Sets 2 and 4 of every entry are in lb, so each exercise has half of its sets in each unit.
+  // Weights go in steps of 0.1. PostgreSQL can skip from one weight to the next, so many different
+  // weights make a search slower: this is the harder case that ADR 0002 names.
+  // Heavy sets have 60 to 160 kg or 135 to 355 lb, and light ones 5 to 20 kg or 10 to 45 lb.
+  // 1 of 13 sets has 0 reps, and never holds a record.
   await client.query(
     `insert into sets
        (entry_id, set_number, user_id, exercise, training_day, reps, weight, unit, weight_kg)
      select id, set_number, user_id, exercise, training_day, floor(random() * 13), weight, unit,
        case unit when 'lb' then weight * 0.45359237 else weight end
      from (
-       select e.*, set_number, case id % 4 / 2 when 0 then 'kg' else 'lb' end as unit,
+       select e.*, set_number, case set_number % 2 when 0 then 'lb' else 'kg' end as unit,
          user_id = $1 and training_day between $2 and $3 as light
        from entries e cross join generate_series(1, 4) set_number
      ) planned
      cross join lateral (
-       select case
-         when unit = 'kg' and light then 5 + 0.5 * floor(random() * 31)
-         when unit = 'kg' then 60 + 2.5 * floor(random() * 41)
-         when light then 10 + 5 * floor(random() * 8)
-         else 135 + 5 * floor(random() * 45)
-       end::numeric as weight
+       -- Counted in tenths, so that the stored decimals are exact.
+       select (case
+         when unit = 'kg' and light then 50 + floor(random() * 151)
+         when unit = 'kg' then 600 + floor(random() * 1001)
+         when light then 100 + floor(random() * 351)
+         else 1350 + floor(random() * 2201)
+       end / 10)::numeric as weight
      ) loaded
      order by id, set_number`,
     [CLIENT, LIGHT_MONTHS[0].from, LIGHT_MONTHS[1].to],
