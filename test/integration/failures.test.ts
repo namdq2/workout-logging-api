@@ -255,6 +255,21 @@ describe('a database that hangs', () => {
     for (let i = 0; i < 4; i += 1) expect((await server.log(workout())).status).toBe(201);
   });
 
+  it('at `begin`, more often than there are connections, loses none of them', async () => {
+    const { server, proxy } = await start({
+      DATABASE_POOL_SIZE: '2',
+      WRITE_ANSWER_WAIT_MS: '1000',
+    });
+    proxy.hangAtBegin();
+    // The second two get their connections when the first two have given up.
+    const answers = await Promise.all([1, 2, 3, 4].map(() => server.log(workout(), 'key')));
+    answers.forEach((answer) => expectUnavailable(answer, SEND_AGAIN));
+    expect(proxy.hungAtBegin).toBe(4);
+    proxy.run();
+    const later = await Promise.all([1, 2, 3, 4].map(() => server.log(workout())));
+    expect(later.map(({ status }) => status)).toEqual([201, 201, 201, 201]);
+  });
+
   it('makes a read give up after 2.5 seconds', async () => {
     const { server, proxy } = await start();
     await readRecords(server);

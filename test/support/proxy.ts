@@ -5,6 +5,9 @@ import { connect, createServer, type AddressInfo, type Server, type Socket } fro
 export class DatabaseProxy {
   private readonly sockets = new Set<Socket>();
   private hanging = false;
+  private hangingAtBegin = false;
+  /** How many transactions got no answer to their `begin`. */
+  hungAtBegin = 0;
 
   private constructor(
     private readonly server: Server,
@@ -13,6 +16,7 @@ export class DatabaseProxy {
   ) {
     server.on('connection', (fromApi) => {
       const toDatabase = connect(Number(target.port), target.hostname);
+      let stuck = false;
       for (const [socket, other] of [
         [fromApi, toDatabase],
         [toDatabase, fromApi],
@@ -25,7 +29,11 @@ export class DatabaseProxy {
         });
         // Bytes that arrive while the database hangs are lost, as if nobody read them.
         socket.on('data', (bytes) => {
-          if (!this.hanging) other.write(bytes);
+          if (this.hangingAtBegin && socket === fromApi && bytes.includes('begin')) {
+            stuck = true;
+            this.hungAtBegin += 1;
+          }
+          if (!this.hanging && !stuck) other.write(bytes);
         });
       }
     });
@@ -48,8 +56,14 @@ export class DatabaseProxy {
     this.hanging = true;
   }
 
+  /** Connections open normally, but each one hangs when a transaction begins. */
+  hangAtBegin(): void {
+    this.hangingAtBegin = true;
+  }
+
   run(): void {
     this.hanging = false;
+    this.hangingAtBegin = false;
   }
 
   /** Cuts every connection. New ones are still possible. */
