@@ -9,6 +9,8 @@ describe('normalising an exercise name', () => {
     ['bench\u0085press\u2028', 'bench press'],
     ['De\u0301veloppe\u0301', 'd\u00e9velopp\u00e9'],
     ['\u0110\u1ea8Y NG\u1ef0C', '\u0111\u1ea9y ng\u1ef1c'],
+    // A capital sigma has two small forms, and the second one is only used at the end of a word.
+    ['ΟΔΟΣ οδος', 'οδοσ οδοσ'],
   ])('%j becomes %j', (typed, normalised) => {
     expect(normaliseName(typed)).toBe(normalised);
   });

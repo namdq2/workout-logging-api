@@ -9,6 +9,8 @@ export function normaliseName(name: string): string {
       .toLowerCase()
       // Some letters have a single accented character only in lower case, so they are joined again.
       .normalize('NFC')
+      // The two small forms of the Greek sigma are one letter, so a part of a name can be found.
+      .replaceAll('ς', 'σ')
       .replace(/\p{White_Space}+/gu, ' ')
       .replace(/^ | $/g, '')
   );
