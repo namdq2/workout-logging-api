@@ -5,7 +5,14 @@ export default defineConfig({
     // The output of a passed test is shown too, because it holds the seed of the random histories.
     silent: false,
     projects: [
-      { test: { name: 'unit', include: ['src/**/*.test.ts'] } },
+      {
+        test: {
+          name: 'unit',
+          include: ['src/**/*.test.ts'],
+          // Far from UTC, so that using the time zone of the server by mistake turns a test red.
+          env: { TZ: 'America/Los_Angeles' },
+        },
+      },
       {
         test: {
           name: 'integration',
