@@ -213,6 +213,19 @@ describe('equal sets', () => {
     expect(await sources(user)).toEqual(Array(3).fill(`${late}/1`));
   });
 
+  it('of one day give it to the entry logged first, also if a later one has it in an earlier set', async () => {
+    const user = randomUUID();
+    const first = await log(user, '2026-01-20', [
+      [1, 10],
+      [5, 100],
+    ]);
+    await log(user, '2026-01-20', [
+      [5, 100],
+      [1, 10],
+    ]);
+    expect(await sources(user)).toEqual(Array(3).fill(`${first}/2`));
+  });
+
   // Each pair is logged in both orders. A rounding error favours one of the two sets, so in one of
   // the orders the later set would win.
   it.each<[string, number, SentSet, SentSet]>([
