@@ -75,6 +75,25 @@ describe('settings', () => {
     }
   });
 
+  it.each([
+    'options=-c%20work_mem%3D1MB',
+    'statement_timeout=0',
+    'lock_timeout=1',
+    'query_timeout=1',
+    'host=elsewhere',
+    'sslmode=disable&options=',
+  ])('refuse a database address that changes our own settings: ?%s', (query) => {
+    const url = `postgres://a:secret@db/x?${query}`;
+    expect(() => new Settings({ DATABASE_URL: url })).toThrow(
+      /^Wrong settings: DATABASE_URL may have only these parameters: sslmode, [a-z_, ]+\.$/,
+    );
+  });
+
+  it('accept a database address with parameters for TLS', () => {
+    const url = 'postgres://a:b@db/x?sslmode=verify-full&application_name=api';
+    expect(new Settings({ DATABASE_URL: url }).databaseUrl).toBe(url);
+  });
+
   it('list every wrong value at once', () => {
     expect(() => new Settings({ PORT: 'x', MAX_SETS: 'y' })).toThrow(/PORT.*MAX_SETS/);
   });
