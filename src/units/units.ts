@@ -59,7 +59,7 @@ export function showEstimated1RM(set: WeighedSet, unit: Unit): number {
   return inUnit(new Exact(set.weightKg).times(30 + set.reps), unit, 30);
 }
 
-// Divides once: a second division could turn an exact half into slightly less, and round it down.
+// Divides only once, and rounds only the result.
 function inUnit(valueInKg: Decimal, unit: Unit, divisor = 1): number {
   return valueInKg.div(new Exact(KG_PER_UNIT[unit]).times(divisor)).toDecimalPlaces(2).toNumber();
 }
