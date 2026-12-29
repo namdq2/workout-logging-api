@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpStatus, Post, Query, Req, Res } from '@nestjs/common';
+import { Controller, Get, HttpStatus, Post, Query, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { WorkoutHistory, type HistoryAnswer } from './workout-history.js';
 import type { LogRequest } from './workout-input.js';
@@ -13,20 +13,37 @@ export class WorkoutsController {
 
   @Post()
   async logOne(
-    @Body() body: LogRequest['body'],
-    @Query() query: LogRequest['query'],
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<LogResult['answer']> {
-    // `headers` would join a repeated key into one, and hide it.
-    const idempotencyKeys = request.headersDistinct['idempotency-key'] ?? [];
-    const { isNew, answer } = await this.logging.logOne({ body, query, idempotencyKeys });
-    response.status(isNew ? HttpStatus.CREATED : HttpStatus.OK);
-    return answer;
+    return withStatus(response, await this.logging.logOne(toLogRequest(request)));
+  }
+
+  @Post('bulk')
+  async logSeveral(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<LogResult['answer']> {
+    return withStatus(response, await this.logging.logSeveral(toLogRequest(request)));
   }
 
   @Get()
   readHistory(@Query() query: Record<string, string | string[]>): Promise<HistoryAnswer> {
     return this.history.read(query);
   }
+}
+
+function toLogRequest(request: Request): LogRequest {
+  return {
+    body: request.body as LogRequest['body'],
+    query: request.query as LogRequest['query'],
+    // `headers` would join a repeated key into one, and hide it.
+    idempotencyKeys: request.headersDistinct['idempotency-key'] ?? [],
+  };
+}
+
+/** Sets 201 for a new workout and 200 for a resend, and returns the answer. */
+function withStatus(response: Response, { isNew, answer }: LogResult): LogResult['answer'] {
+  response.status(isNew ? HttpStatus.CREATED : HttpStatus.OK);
+  return answer;
 }
