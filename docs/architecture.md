@@ -309,7 +309,7 @@ The order is the one in [section 7](#7-deployment-view):
 
 ### 10.2 Quality Scenarios
 
-**Nothing here is proved yet, because there is no code.** These checks become tests, and Q5 becomes the load test. The numbers come from [02-constraints.md](02-constraints.md#quality-goals).
+**Every scenario was checked, and Q5 is measured by `npm run test:perf`.** The slowest kind of request took 154 ms, and the others at most 50 ms (95th percentile). The [README](../README.md#speed) has all numbers. The goals come from [02-constraints.md](02-constraints.md#quality-goals).
 
 | Id | What happens | What must be true |
 | --- | --- | --- |
@@ -334,15 +334,15 @@ The order is the one in [section 7](#7-deployment-view):
 | Two spellings of one name make two exercises. | The records are split, and each may miss the real best. | Case, spaces and accent encoding are ignored ([ADR 0006](adr/0006-exercise-names-and-muscle-groups.md)). |
 | There is no login. | Anyone who can reach the API can read and add data for any client. | Only the computer that runs the project can reach it. The brief asks for no login. |
 | All data is on one computer, and there is no backup. | If the volume is lost, every workout is lost. | Nothing in this version. |
-| A request sent twice without a key is stored twice. | The history shows it twice, but records stay right. | The README will recommend a key ([ADR 0003](adr/0003-resend-key-on-entries.md)). |
-| A database error may contain the values of the query. | The workout and the `userId` could reach the logs. | The values must be removed before logging, and a test must check it. |
+| A request sent twice without a key is stored twice. | The history shows it twice, but records stay right. | The README recommends a key ([ADR 0003](adr/0003-resend-key-on-entries.md)). |
+| A database error may contain the values of the query. | The workout and the `userId` could reach the logs. | The values are removed before logging, and tests check it. |
 | A late entry can belong to a page already read. | It appears only after a reload. | Existing entries are never repeated or skipped ([ADR 0007](adr/0007-history-pages-use-a-cursor.md)). |
 
 | Technical debt | Effect | When to pay it |
 | --- | --- | --- |
-| Speed was measured without HTTP or application code. | Two months of very light weights took 92 ms, and 111 ms in a harder case. The real numbers are unknown. | The load test replaces these numbers ([ADR 0002](adr/0002-postgresql-records-computed-on-read.md)). |
-| Reads and writes share 10 connections, and the read limit is not tested under load. | Many slow reads could make writes wait, and get 503. | The load test sends writes during 30 stuck reads ([ADR 0003](adr/0003-resend-key-on-entries.md)). |
-| 500,000 entries for one client were too slow. | Two very light months took 946 ms. | Choose the index by the size of the period first ([ADR 0002](adr/0002-postgresql-records-computed-on-read.md)). |
+| Two months of very light weights are slow to compare. | They took 154 ms through HTTP. The goal is 200 ms, so little is left for a slower computer. | Choose the index by the size of the period first ([ADR 0002](adr/0002-postgresql-records-computed-on-read.md)). |
+| Reads and writes share 10 connections. | With 10 stuck reads, no write got 503. With 30, 22 of 100 writes did. | Give reads and writes separate connections ([ADR 0003](adr/0003-resend-key-on-entries.md)). |
+| 500,000 entries for one client were too slow. | Two very light months took 946 ms in a trial without HTTP. | The same change comes first. |
 | The largest allowed request took 219 to 351 ms to save. | This is over 200 ms, but goal 3 is measured with entries of 4 sets. | Lower the limits if it matters ([ADR 0004](adr/0004-invalid-input-is-refused.md)). |
 | Drizzle has not reached version 1.0. | An upgrade changes the setup call and the migration folders. | Exact versions make it a choice ([ADR 0008](adr/0008-nestjs-and-drizzle.md)). |
 | Changing a muscle group needs a restart. | A coach cannot do it, and two servers may differ. | Use a table if coaches must edit them ([ADR 0006](adr/0006-exercise-names-and-muscle-groups.md)). |
