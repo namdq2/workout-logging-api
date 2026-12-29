@@ -48,6 +48,32 @@ it('gives the same records and `unfinished` in every time zone of the server', a
     );
     expect(answers[0]!.status).toBe(200);
     for (const { body } of answers) expect(body).toEqual(answers[0]!.body);
+
+    const comparisons = await Promise.all(
+      servers.map((server) =>
+        server.get('/personal-records/comparison', {
+          userId: 'client-7',
+          exerciseName: 'squat',
+          from: '2025-12-31',
+          to,
+          compareFrom: '2026-01-01',
+          compareTo: '2026-01-31',
+        }),
+      ),
+    );
+    for (const { body } of comparisons) {
+      expect(body).toEqual({
+        ...(answers[0]!.body as object),
+        compareWith: {
+          from: '2026-01-01',
+          to: '2026-01-31',
+          unfinished: false,
+          records: expect.objectContaining({
+            maxWeight: expect.objectContaining({ value: 109, date: '2026-01-31' }) as object,
+          }) as object,
+        },
+      });
+    }
   }
 
   for (const server of servers) {
