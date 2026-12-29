@@ -1,6 +1,5 @@
-import { execFileSync } from 'node:child_process';
-import { PostgreSqlContainer } from '@testcontainers/postgresql';
 import type { TestProject } from 'vitest/node';
+import { startPostgres } from './postgres.js';
 
 declare module 'vitest' {
   export interface ProvidedContext {
@@ -8,19 +7,11 @@ declare module 'vitest' {
   }
 }
 
-/** Starts one PostgreSQL on a free port. Its default database is migrated once and then copied. */
+/** One PostgreSQL for the whole run. Its migrated database is copied for each test file. */
 export default async function setup(project: TestProject): Promise<() => Promise<void>> {
-  const container = await new PostgreSqlContainer('postgres:18.6-alpine')
-    .withDatabase('migrated')
-    // Losing data after a power cut does not matter here.
-    .withCommand(['postgres', '-c', 'max_connections=200', '-c', 'fsync=off'])
-    .start();
-  const url = container.getConnectionUri();
-  execFileSync('node', ['dist/migrate.js'], {
-    env: { ...process.env, DATABASE_URL: url },
-    stdio: 'inherit',
-  });
-  project.provide('postgresUrl', url);
+  // Losing data after a power cut does not matter here.
+  const container = await startPostgres(['max_connections=200', 'fsync=off']);
+  project.provide('postgresUrl', container.getConnectionUri());
   return async () => {
     await container.stop();
   };
