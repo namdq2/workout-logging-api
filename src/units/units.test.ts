@@ -81,6 +81,7 @@ describe('the list of units', () => {
     expect(isUnit('lb')).toBe(true);
     // Not the whole text, so that a new unit does not turn this test red.
     expect(unitNames()).toMatch(/^kg\b.*\blb\b/);
+    expect(unitNames()).toMatch(/ or \w+$/);
   });
 
   it.each(['KG', 'ton', '', ' kg', 'constructor', '__proto__', null, 1])('refuses %s', (value) => {
