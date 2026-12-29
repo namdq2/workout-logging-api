@@ -25,21 +25,41 @@ export interface LogRequest {
   idempotencyKeys: string[];
 }
 
-/**
- * Checks a request to `POST /workout-entries`. The functions below return a value that must not be
- * used after an error, and `throwIfAny` makes sure of that.
- */
-export function readSingleWorkout(
-  { body, query, idempotencyKeys }: LogRequest,
-  maxSets: number,
+/** Checks a request to `POST /workout-entries`. */
+export function readSingleWorkout(request: LogRequest, maxSets: number, now: Date): Workout {
+  return readWorkout(request, now, ['exerciseName', 'sets'], (errors) => [
+    readEntry(errors, request.body, maxSets),
+  ]);
+}
+
+/** Checks a request to `POST /workout-entries/bulk`. */
+export function readBulkWorkout(
+  request: LogRequest,
+  limits: { maxExercises: number; maxSets: number },
   now: Date,
+): Workout {
+  return readWorkout(request, now, ['entries'], (errors) =>
+    readEntries(errors, request.body.entries, limits),
+  );
+}
+
+/**
+ * Checks a whole request. Only the fields with the entries differ between the endpoints. The
+ * functions below return a value that must not be used after an error, and `throwIfAny` makes sure
+ * of that.
+ */
+function readWorkout(
+  { body, query, idempotencyKeys }: LogRequest,
+  now: Date,
+  entryFields: string[],
+  readNewEntries: (errors: InputErrors) => NewEntry[],
 ): Workout {
   const errors = new InputErrors();
   readQuery(errors, query, []);
-  checkKnownFields(errors, body, ['userId', 'date', 'exerciseName', 'sets']);
+  checkKnownFields(errors, body, ['userId', 'date', ...entryFields]);
   const workout = {
     ...readHead(errors, body, idempotencyKeys, now),
-    entries: [readEntry(errors, body, maxSets)],
+    entries: readNewEntries(errors),
   };
   errors.throwIfAny();
   return workout;
@@ -66,6 +86,26 @@ function readKey(errors: InputErrors, keys: string[]): string | null {
     return null;
   }
   return readText(errors, 'Idempotency-Key', keys[0]);
+}
+
+function readEntries(
+  errors: InputErrors,
+  value: unknown,
+  { maxExercises, maxSets }: { maxExercises: number; maxSets: number },
+): NewEntry[] {
+  if (!Array.isArray(value) || value.length === 0 || value.length > maxExercises) {
+    errors.add('entries', `\`entries\` must be a list of 1 to ${maxExercises} exercises.`);
+    return [];
+  }
+  return value.map((entry: unknown, index) => {
+    const place = `entries[${index}]`;
+    if (!isObject(entry)) {
+      errors.add(place, 'An exercise must be an object with `exerciseName` and `sets`.');
+      return { exerciseName: '', exercise: '', sets: [] };
+    }
+    checkKnownFields(errors, entry, ['exerciseName', 'sets'], `${place}.`);
+    return readEntry(errors, entry, maxSets, `${place}.`);
+  });
 }
 
 function readEntry(
