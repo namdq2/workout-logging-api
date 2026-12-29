@@ -368,6 +368,19 @@ describe('SIGTERM', () => {
     expect(await countEntries(sent.userId)).toBe(1);
   });
 
+  it('repeated, or followed by SIGINT, still lets a running request finish', async () => {
+    const server = await Server.start(database.url);
+    const slow = server.log(workout(2));
+    await writeIsRunning();
+    const stopped = server.stop();
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGINT'] as const) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      server.process.kill(signal);
+    }
+    expect((await slow).status).toBe(201);
+    expect(await stopped).toBe(0);
+  });
+
   it('does not wait for ever for a request that never arrives completely', async () => {
     const server = await Server.start(database.url);
     await server.sendHalf();

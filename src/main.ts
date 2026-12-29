@@ -27,8 +27,12 @@ try {
   // or at the limit if a caller never completes a request. The limit is one second longer than the
   // longest write, which makes 9 seconds: Docker kills the process after 10.
   const stopLimitMs = settings.connectionWaitMs + settings.writeAnswerWaitMs + 1000;
+  let stopping = false;
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-    process.once(signal, () => {
+    // `npm start` passes Ctrl-C on, so the signal comes twice. The second one changes nothing.
+    process.on(signal, () => {
+      if (stopping) return;
+      stopping = true;
       setTimeout(() => process.exit(0), stopLimitMs).unref();
       void app.close();
     });
