@@ -2,9 +2,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Settings } from '../config/settings.js';
 import { normaliseName } from './exercise-name.js';
 
-/** Finds the muscle groups of an exercise by its normalised name. */
+/** Finds the muscle groups of an exercise, and the exercises of a group, by normalised names. */
 @Injectable()
 export class ExerciseCatalogue {
+  /** All muscle groups in the file, in alphabetical order. */
+  readonly muscleGroups: string[];
   private readonly groupsByExercise = new Map<string, string[]>();
 
   constructor(@Inject(Settings) settings: Pick<Settings, 'muscleGroups'>) {
@@ -16,9 +18,16 @@ export class ExerciseCatalogue {
       }
       this.groupsByExercise.set(exercise, groups);
     }
+    this.muscleGroups = [...new Set([...this.groupsByExercise.values()].flat())].sort();
   }
 
   muscleGroupsOf(exercise: string): string[] {
     return this.groupsByExercise.get(exercise) ?? [];
+  }
+
+  exercisesOf(muscleGroup: string): string[] {
+    return [...this.groupsByExercise]
+      .filter(([, groups]) => groups.includes(muscleGroup))
+      .map(([exercise]) => exercise);
   }
 }

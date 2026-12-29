@@ -16,6 +16,13 @@ describe('the exercise catalogue', () => {
     expect(catalogue.muscleGroupsOf('constructor')).toEqual([]);
   });
 
+  it('lists the groups, and the normalised exercises of each one', () => {
+    expect(catalogue.muscleGroups).toEqual(['back', 'chest', 'legs']);
+    expect(catalogue.exercisesOf('legs')).toEqual(['deadlift']);
+    expect(catalogue.exercisesOf('chest')).toEqual(['bench press']);
+    expect(catalogue.exercisesOf('constructor')).toEqual([]);
+  });
+
   it('refuses a file with one exercise written twice, or without a name', () => {
     expect(
       () => new ExerciseCatalogue({ muscleGroups: { Squat: ['legs'], ' SQUAT': ['core'] } }),
