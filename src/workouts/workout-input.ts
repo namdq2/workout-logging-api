@@ -1,6 +1,7 @@
 import { normaliseName } from '../exercises/exercise-name.js';
 import { checkKnownFields, isObject, readText } from '../requests/fields.js';
 import { InputErrors } from '../requests/input-errors.js';
+import { readQuery } from '../requests/query.js';
 import { checkTrainingDay } from '../training-day/training-day.js';
 import {
   isTooHeavy,
@@ -16,17 +17,24 @@ import type { NewEntry, Workout } from './workout.js';
 
 const MAX_REPS = 10_000;
 
+/** The parts of a request that logs a workout, unchecked. */
+export interface LogRequest {
+  body: Record<string, unknown>;
+  query: Record<string, string | string[]>;
+  idempotencyKey: string | undefined;
+}
+
 /**
- * Checks the body of `POST /workout-entries`. The functions below return a value that must not be
+ * Checks a request to `POST /workout-entries`. The functions below return a value that must not be
  * used after an error, and `throwIfAny` makes sure of that.
  */
 export function readSingleWorkout(
-  body: Record<string, unknown>,
-  idempotencyKey: string | undefined,
+  { body, query, idempotencyKey }: LogRequest,
   maxSets: number,
   now: Date,
 ): Workout {
   const errors = new InputErrors();
+  readQuery(errors, query, []);
   checkKnownFields(errors, body, ['userId', 'date', 'exerciseName', 'sets']);
   const workout = {
     ...readHead(errors, body, idempotencyKey, now),

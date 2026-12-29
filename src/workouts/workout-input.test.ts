@@ -6,9 +6,13 @@ const NOW = new Date('2026-01-15T09:00:00Z');
 const SET = { reps: 8, weight: 225, unit: 'lb' };
 const BODY = { userId: 'client-7', date: '2026-01-15', exerciseName: ' Bench  Press', sets: [SET] };
 
+function read(body: Record<string, unknown>, idempotencyKey?: string) {
+  return readSingleWorkout({ body, query: {}, idempotencyKey }, 30, NOW);
+}
+
 function errorsOf(body: Record<string, unknown>, key?: string): Record<string, string> {
   try {
-    readSingleWorkout(body, key, 30, NOW);
+    read(body, key);
   } catch (error) {
     const { errors } = (error as BadRequestException).getResponse() as {
       errors: { field: string; message: string }[];
@@ -20,7 +24,7 @@ function errorsOf(body: Record<string, unknown>, key?: string): Record<string, s
 
 describe('reading a workout', () => {
   it('keeps what was sent next to its normalised form', () => {
-    expect(readSingleWorkout(BODY, 'key', 30, NOW)).toEqual({
+    expect(read(BODY, 'key')).toEqual({
       userId: 'client-7',
       trainingDay: '2026-01-15',
       idempotencyKey: 'key',
@@ -32,7 +36,7 @@ describe('reading a workout', () => {
         },
       ],
     });
-    expect(readSingleWorkout(BODY, undefined, 30, NOW).idempotencyKey).toBeNull();
+    expect(read(BODY).idempotencyKey).toBeNull();
   });
 
   it.each([

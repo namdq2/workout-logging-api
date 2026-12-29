@@ -3,7 +3,7 @@ import { Settings } from '../config/settings.js';
 import { ExerciseCatalogue } from '../exercises/exercise-catalogue.js';
 import { toAnswer, type EntryAnswer } from './entry-answer.js';
 import type { StoredEntry, Workout } from './workout.js';
-import { readSingleWorkout } from './workout-input.js';
+import { readSingleWorkout, type LogRequest } from './workout-input.js';
 import { WorkoutStore } from './workout-store.js';
 
 const SEND_AGAIN = 'Not confirmed. Send again with the same key.';
@@ -26,8 +26,8 @@ export class WorkoutLogging {
     private readonly store: WorkoutStore,
   ) {}
 
-  logOne(body: Record<string, unknown>, idempotencyKey: string | undefined): Promise<LogResult> {
-    return this.save(readSingleWorkout(body, idempotencyKey, this.settings.maxSets, new Date()));
+  logOne(request: LogRequest): Promise<LogResult> {
+    return this.save(readSingleWorkout(request, this.settings.maxSets, new Date()));
   }
 
   private async save(workout: Workout): Promise<LogResult> {

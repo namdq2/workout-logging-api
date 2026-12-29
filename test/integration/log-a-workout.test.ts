@@ -207,6 +207,20 @@ describe('a wrong workout is refused, and nothing is stored', () => {
     ]);
   });
 
+  it('a parameter in the URL, which is never known here', async () => {
+    const sent = workout();
+    const answer = await server.send('/workout-entries?userId=other', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(sent),
+    });
+    expect(answer.body).toMatchObject({
+      status: 400,
+      errors: [{ field: 'userId', message: 'This parameter is not known.' }],
+    });
+    expect(await countEntries(sent.userId)).toBe(0);
+  });
+
   it('holds at most 100 errors, and says that there are more', async () => {
     const badSet = { a: 1, b: 1, c: 1, d: 1 };
     const answer = await server.log(workout({ sets: Array.from({ length: 30 }, () => badSet) }));
