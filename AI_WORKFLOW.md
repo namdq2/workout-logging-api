@@ -21,6 +21,7 @@
 
 **A reason that sounded right.** The AI told me records should not be stored because concurrent writes would make them wrong. I asked whether concurrent writes could be handled another way, and they can: one conditional update is enough. The real reasons are that the brief compares any date range and that calculating on read is already fast enough, and ADR 0002 now says so.
 
+**A template with missing sections.** The AI left out four arc42 sections (constraints, solution strategy, quality requirements and glossary) because it said they had nothing to say. I compared the document with the template and asked for all of it. All four had real content.
 
 ## What I rejected
 
