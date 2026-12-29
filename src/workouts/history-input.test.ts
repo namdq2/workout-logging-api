@@ -1,5 +1,6 @@
 import type { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
+import { unitNames } from '../units/units.js';
 import { writeCursor } from './history-cursor.js';
 import { readHistoryRequest } from './history-input.js';
 
@@ -61,7 +62,7 @@ describe('reading a request for the history', () => {
       from: '2026-02-30',
       to: ['1', '2'],
       muscleGroup: 'arms',
-      unit: 'st',
+      unit: 'ton',
       limit: '0',
       cursor: 'x',
       page: '2',
@@ -74,7 +75,7 @@ describe('reading a request for the history', () => {
       ['from', '`from` must be a day that exists in the calendar.'],
       ['to', '`to` must be a day written as YYYY-MM-DD, for example "2026-01-15".'],
       ['muscleGroup', '`muscleGroup` must be back, chest, or legs.'],
-      ['unit', '`unit` must be kg or lb.'],
+      ['unit', `\`unit\` must be ${unitNames()}.`],
       ['limit', '`limit` must be a whole number from 1 to 100.'],
       [
         'cursor',

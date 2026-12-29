@@ -146,7 +146,7 @@ describe('a wrong workout is refused, and nothing is stored', () => {
         date: null,
         entries: [
           { ...SQUAT, exerciseName: ' ' },
-          { ...SQUAT, sets: [{ ...SET, unit: 'stone' }] },
+          { ...SQUAT, sets: [{ ...SET, unit: 'ton' }] },
           { ...SQUAT, sets: [SET, { ...SET, reps: -1, weight: -1 }] },
         ],
       },

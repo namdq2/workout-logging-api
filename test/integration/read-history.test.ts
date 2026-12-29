@@ -359,7 +359,7 @@ describe('a wrong request', () => {
     ['to before from', { userId: 'a', from: '2026-02-01', to: '2026-01-31' }, ['to']],
     ['a day not in the calendar', { userId: 'a', from: '2026-02-30' }, ['from']],
     ['a day before 1900', { userId: 'a', to: '1899-12-31' }, ['to']],
-    ['an unknown unit', { userId: 'a', unit: 'stone' }, ['unit']],
+    ['an unknown unit', { userId: 'a', unit: 'ton' }, ['unit']],
     ['an unknown parameter', { userId: 'a', exercise: 'x' }, ['exercise']],
     [
       'several errors',

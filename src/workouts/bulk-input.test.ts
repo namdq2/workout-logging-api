@@ -51,7 +51,7 @@ describe('reading a workout of several exercises', () => {
   it('gives each error the place of its exercise', () => {
     const entries = [
       { ...SQUAT, exerciseName: ' ' },
-      { exerciseName: 'Squat', sets: [SET, { ...SET, unit: 'stone', rpe: 8 }] },
+      { exerciseName: 'Squat', sets: [SET, { ...SET, unit: 'ton', rpe: 8 }] },
       { sets: [] },
     ];
     expect(errorsOf({ ...BODY, entries }).fields).toEqual([

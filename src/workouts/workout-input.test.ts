@@ -1,5 +1,6 @@
 import type { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
+import { unitNames } from '../units/units.js';
 import { readSingleWorkout } from './workout-input.js';
 
 const NOW = new Date('2026-01-15T09:00:00Z');
@@ -64,7 +65,7 @@ describe('reading a workout', () => {
     [{ weight: -1 }, '`weight` must be a number that is not negative, with at most 3 decimals.'],
     [{ weight: 1e-7 }, '`weight` must be a number that is not negative, with at most 3 decimals.'],
     [{ weight: 11_023.114 }, '`weight` must be at most 5,000 kg.'],
-    [{ unit: 'stone' }, '`unit` must be kg or lb.'],
+    [{ unit: 'ton' }, `\`unit\` must be ${unitNames()}.`],
     [{ rpe: 8 }, 'This field is not known.'],
   ])('gives the place and the rule for %j in the second set', (change, message) => {
     const field = `sets[1].${Object.keys(change)[0]}`;

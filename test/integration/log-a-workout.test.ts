@@ -144,7 +144,7 @@ describe('a wrong workout is refused, and nothing is stored', () => {
     ['over 5,000 kg in lb', inSet({ weight: 11_023.114 }), 'sets[0].weight'],
     ['no unit', inSet({ unit: undefined }), 'sets[0].unit'],
     ['a null unit', inSet({ unit: null }), 'sets[0].unit'],
-    ['an unknown unit', inSet({ unit: 'stone' }), 'sets[0].unit'],
+    ['an unknown unit', inSet({ unit: 'ton' }), 'sets[0].unit'],
     ['a unit in upper case', inSet({ unit: 'KG' }), 'sets[0].unit'],
     ['an unknown field', { notes: 'x' }, 'notes'],
     ['an unknown field in a set', inSet({ rpe: 9 }), 'sets[0].rpe'],

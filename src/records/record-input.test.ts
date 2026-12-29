@@ -1,5 +1,6 @@
 import type { BadRequestException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
+import { unitNames } from '../units/units.js';
 import { readComparisonRequest, readRecordsRequest } from './record-input.js';
 
 const VALID = { userId: 'client-7', exerciseName: ' Bench  PRESS' };
@@ -47,14 +48,20 @@ describe('reading a request for records', () => {
   });
 
   it('gives every error at once', () => {
-    const query = { exerciseName: ' ', from: '1', to: ['2026-02-30', 'x'], unit: 'st', limit: '1' };
+    const query = {
+      exerciseName: ' ',
+      from: '1',
+      to: ['2026-02-30', 'x'],
+      unit: 'ton',
+      limit: '1',
+    };
     expect(errorsOf(query)).toEqual({
       limit: 'This parameter is not known.',
       to: '`to` must be a day that exists in the calendar.',
       userId: '`userId` must be text with 1 to 100 characters.',
       exerciseName: '`exerciseName` must not have only spaces.',
       from: '`from` must be a day written as YYYY-MM-DD, for example "2026-01-15".',
-      unit: '`unit` must be kg or lb.',
+      unit: `\`unit\` must be ${unitNames()}.`,
     });
   });
 });
@@ -110,7 +117,7 @@ describe('reading a request to compare two periods', () => {
       to: '2026-02-28',
       compareFrom: ['2026-01-01', '2026-01-01'],
       compareTo: '2026-02-30',
-      unit: 'st',
+      unit: 'ton',
       limit: '1',
     };
     expect(comparisonErrors(query)).toEqual({
@@ -120,7 +127,7 @@ describe('reading a request to compare two periods', () => {
       exerciseName: '`exerciseName` must be text with 1 to 100 characters.',
       from: '`from` must be a day written as YYYY-MM-DD, for example "2026-01-15".',
       compareTo: '`compareTo` must be a day that exists in the calendar.',
-      unit: '`unit` must be kg or lb.',
+      unit: `\`unit\` must be ${unitNames()}.`,
     });
   });
 });

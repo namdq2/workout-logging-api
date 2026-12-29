@@ -272,7 +272,7 @@ describe('a wrong request', () => {
     ['a day not in the calendar', { ...valid, from: '2026-01-01', to: '2026-02-30' }, ['to']],
     ['a day before 1900', { ...valid, from: '1899-12-31', to: '2026-01-01' }, ['from']],
     ['empty days', { ...valid, from: '', to: '' }, ['from', 'to']],
-    ['an unknown unit', { ...valid, unit: 'stone' }, ['unit']],
+    ['an unknown unit', { ...valid, unit: 'ton' }, ['unit']],
     ['an unknown parameter', { ...valid, exercise: 'x' }, ['exercise']],
     ['several errors', { from: 'x', unit: 'x' }, ['userId', 'exerciseName', 'from', 'to', 'unit']],
   ])('gets 400 for %s', async (_, query, fields) => {

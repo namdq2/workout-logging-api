@@ -182,7 +182,7 @@ describe('a wrong request', () => {
     ['a day not in the calendar', { compareTo: '2026-02-30' }, ['compareTo']],
     ['a day before 1900', { compareFrom: '1899-12-31' }, ['compareFrom']],
     ['a name of only spaces', { exerciseName: ' \u3000' }, ['exerciseName']],
-    ['an unknown unit', { unit: 'stone' }, ['unit']],
+    ['an unknown unit', { unit: 'ton' }, ['unit']],
     ['an unknown parameter', { compare: 'x' }, ['compare']],
     [
       'several errors',
