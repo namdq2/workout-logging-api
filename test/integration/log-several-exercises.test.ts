@@ -83,26 +83,25 @@ describe('a valid workout of several exercises', () => {
 
   it('may have 30 exercises of 30 sets, each value at its limit', async () => {
     const names = Array.from({ length: 30 }, (_, index) => `${10 + index}${'🏋'.repeat(98)}`);
-    const sent = workout(
-      names.map((exerciseName, exercise) => ({
-        exerciseName,
-        sets: Array.from({ length: 30 }, (_, set) => ({
-          reps: 10_000 - exercise,
-          weight: 11_000.123 - set,
-          unit: 'lb',
-        })),
+    const exercises = names.map((exerciseName, exercise) => ({
+      exerciseName,
+      sets: Array.from({ length: 30 }, (_, set) => ({
+        reps: 10_000 - exercise,
+        weight: 11_000.123 - set,
+        unit: 'lb',
       })),
-    );
+    }));
+    const sent = workout(exercises);
     expect((await logSeveral(sent)).status).toBe(201);
     const { rows } = await database.pool.query(
-      `select exercise_name as "exerciseName",
+      `select position, exercise_name as "exerciseName",
          json_agg(json_build_object('reps', reps, 'weight', weight, 'unit', unit)
            order by set_number) as sets
        from entries join sets on entry_id = id where entries.user_id = $1
        group by id order by id`,
       [sent.userId],
     );
-    expect(rows).toEqual(sent.entries);
+    expect(rows).toEqual(exercises.map((entry, index) => ({ position: index + 1, ...entry })));
   });
 
   it('keeps an exercise that appears twice as two entries', async () => {
