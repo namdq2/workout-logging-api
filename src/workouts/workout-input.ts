@@ -74,12 +74,24 @@ function readEntry(
   maxSets: number,
   place = '',
 ): NewEntry {
-  const exerciseName = readText(errors, 'exerciseName', value.exerciseName, place);
+  return {
+    ...readExerciseName(errors, value.exerciseName, place),
+    sets: readSets(errors, value.sets, maxSets, place),
+  };
+}
+
+/** Reads a name, or a part of one, and normalises it. */
+export function readExerciseName(
+  errors: InputErrors,
+  value: unknown,
+  place = '',
+): Pick<NewEntry, 'exerciseName' | 'exercise'> {
+  const exerciseName = readText(errors, 'exerciseName', value, place);
   const exercise = normaliseName(exerciseName);
   if (exerciseName !== '' && exercise === '') {
     errors.add(`${place}exerciseName`, '`exerciseName` must not have only spaces.');
   }
-  return { exerciseName, exercise, sets: readSets(errors, value.sets, maxSets, place) };
+  return { exerciseName, exercise };
 }
 
 function readSets(
