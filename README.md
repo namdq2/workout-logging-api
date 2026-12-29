@@ -211,7 +211,7 @@ This version runs on one computer. For real clients, roughly in this order:
 
 ## Develop
 
-You need Node 22.12 or later, and Docker.
+You need Node 22.13 or later, and Docker.
 
 | Command | What it does |
 | --- | --- |
@@ -224,7 +224,13 @@ You need Node 22.12 or later, and Docker.
 
 One integration test creates 1,000 random histories and compares every record with a second, separate calculation. Others stop the database in the middle of a write, send the same workout 10 times at once, or run the server in three time zones.
 
-**Without Docker,** you need your own PostgreSQL 18. Stop the copy in Docker first, or set another `PORT`. `npm start` does not read `.env`, so set the address in the shell:
+**Without Docker,** you need your own PostgreSQL 18. Stop the copy in Docker first, or set another `PORT`. Create the user and the database once, as an administrator of PostgreSQL:
+
+```bash
+psql -h localhost -d postgres -c "create role workout login password 'workout'" -c "create database workout owner workout"
+```
+
+`npm start` does not read `.env`, so set the address in the shell:
 
 ```bash
 export DATABASE_URL=postgres://workout:workout@localhost:5432/workout
