@@ -213,16 +213,21 @@ describe('equal sets', () => {
     expect(await sources(user)).toEqual(Array(3).fill(`${late}/1`));
   });
 
-  it('are compared without rounding, across weights and units', async () => {
-    const estimate = randomUUID();
-    const first = await log(estimate, '2026-01-01', [[20, 30]]);
-    await log(estimate, '2026-01-02', [[10, 37.5]]);
-    expect((await sources(estimate))?.[2]).toBe(`${first}/1`);
-
-    const volume = randomUUID();
-    const pounds = await log(volume, '2026-01-01', [[8, 225, 'lb']]);
-    await log(volume, '2026-01-02', [[12, 150, 'lb']]);
-    expect((await sources(volume))?.[1]).toBe(`${pounds}/1`);
+  // Each pair is logged in both orders. A rounding error favours one of the two sets, so in one of
+  // the orders the later set would win.
+  it.each<[string, number, SentSet, SentSet]>([
+    ['estimates', 2, [20, 30], [10, 37.5]],
+    ['volumes', 1, [8, 225, 'lb'], [12, 150, 'lb']],
+  ])('are compared without rounding: %s', async (_, record, one, other) => {
+    for (const [earlier, later] of [
+      [one, other],
+      [other, one],
+    ] as const) {
+      const user = randomUUID();
+      const id = await log(user, '2026-01-01', [earlier]);
+      await log(user, '2026-01-02', [later]);
+      expect((await sources(user))?.[record]).toBe(`${id}/1`);
+    }
   });
 });
 
