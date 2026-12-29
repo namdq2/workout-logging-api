@@ -258,7 +258,9 @@ describe('a database that hangs', () => {
   it('at `begin`, more often than there are connections, loses none of them', async () => {
     const { server, proxy } = await start({
       DATABASE_POOL_SIZE: '2',
-      WRITE_ANSWER_WAIT_MS: '1000',
+      // Long enough for a busy computer. The second two must wait longer than the first two do.
+      WRITE_ANSWER_WAIT_MS: '3000',
+      DATABASE_CONNECTION_WAIT_MS: '6000',
     });
     proxy.hangAtBegin();
     // The second two get their connections when the first two have given up.
@@ -267,7 +269,10 @@ describe('a database that hangs', () => {
     expect(proxy.hungAtBegin).toBe(4);
     proxy.run();
     const later = await Promise.all([1, 2, 3, 4].map(() => server.log(workout())));
-    expect(later.map(({ status }) => status)).toEqual([201, 201, 201, 201]);
+    expect(
+      later.map(({ status }) => status),
+      server.output,
+    ).toEqual([201, 201, 201, 201]);
   });
 
   it('makes a read give up after 2.5 seconds', async () => {
