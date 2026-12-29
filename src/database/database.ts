@@ -62,6 +62,8 @@ export class Database implements OnApplicationShutdown {
    * transaction was saved.
    */
   write<T>(notConfirmed: string, work: (tx: Queries) => Promise<T>): Promise<T> {
+    // If the rollback of Drizzle fails too, its error replaces the one that says what happened.
+    let firstError: unknown;
     const transaction = (db: NodePgDatabase) =>
       db.transaction(
         async (tx) => {
@@ -70,13 +72,16 @@ export class Database implements OnApplicationShutdown {
             sql`select set_config('lock_timeout', ${String(this.settings.lockTimeoutMs)}, true),
                        set_config('statement_timeout', '0', true)`,
           );
-          return work(tx);
+          return work(tx).catch((error: unknown) => {
+            firstError = error;
+            throw error;
+          });
         },
         // A waiting copy must see what the first copy committed (ADR 0003).
         { isolationLevel: 'read committed' },
       );
     return this.withConnection(transaction, this.settings.writeAnswerWaitMs, (error) =>
-      toException(error, notConfirmed),
+      toException(sqlState(firstError) === undefined ? error : firstError, notConfirmed),
     );
   }
 
@@ -103,15 +108,20 @@ export class Database implements OnApplicationShutdown {
     const noAnswer = new Promise<never>((_, reject) => {
       timer = setTimeout(() => reject(new NoAnswer('The database did not answer.')), waitMs);
     });
+    // Between two statements, only this event says why the server ended the connection.
+    let connectionError: unknown;
+    const keepError = (error: unknown) => (connectionError ??= error);
+    client.on('error', keepError);
     let failed = true;
     try {
       const result = await Promise.race([work(drizzle({ client })), noAnswer]);
       failed = false;
       return result;
     } catch (error) {
-      throw translate(error);
+      throw translate(sqlState(connectionError) === undefined ? error : connectionError);
     } finally {
       clearTimeout(timer);
+      client.off('error', keepError);
       // After an error the state of the connection is not known, so it is closed.
       client.release(failed);
     }
@@ -121,10 +131,10 @@ export class Database implements OnApplicationShutdown {
 /** The database could not be reached, or did not answer. The message is safe to log. */
 class NoAnswer extends Error {}
 
+/** The code that the server gave, or undefined if the error does not come from the server. */
 function sqlState(error: unknown): string | undefined {
-  return error instanceof DrizzleQueryError && error.cause instanceof pg.DatabaseError
-    ? error.cause.code
-    : undefined;
+  const original = error instanceof DrizzleQueryError ? error.cause : error;
+  return original instanceof pg.DatabaseError ? original.code : undefined;
 }
 
 /** An error of Drizzle holds the values of the query, so it never leaves this file. */
@@ -133,9 +143,9 @@ function toException(error: unknown, unavailable: string): unknown {
     new ServiceUnavailableException({ detail: unavailable, retryAfter: 1 }, { cause });
 
   if (error instanceof NoAnswer) return busy(error.message);
-  if (!(error instanceof DrizzleQueryError)) return error;
-
   const state = sqlState(error);
+  if (state === undefined && !(error instanceof DrizzleQueryError)) return error;
+
   // Only the server gives a code. Without one the connection was lost, and this may be the error
   // of the rollback that Drizzle tried afterwards.
   if (state === undefined) return busy('The connection to the database was lost.');

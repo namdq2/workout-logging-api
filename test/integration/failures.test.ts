@@ -126,6 +126,11 @@ describe('a slow write', () => {
       expect(ms).toBeGreaterThan(4900);
       expect(ms).toBeLessThan(6000);
     }
+    // Two different limits end in the same answer, so the log must tell them apart.
+    await until(() => server.requestLines().length === 2);
+    expect(server.requestLines().map(({ cause }) => cause)).toEqual(
+      Array(2).fill('The transaction went over its time limit.'),
+    );
     expect(await countEntries(withKey.userId)).toBe(0);
     expect(await countEntries(withoutKey.userId)).toBe(0);
     expect((await server.log(workout())).status).toBe(201);
