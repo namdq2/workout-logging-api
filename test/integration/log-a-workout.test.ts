@@ -171,6 +171,44 @@ describe('a wrong workout is refused, and nothing is stored', () => {
     });
   });
 
+  it.each([
+    ['weight', '100.00000000000000000001'],
+    ['weight', '5000.00000000000000001'],
+    ['weight', '1e-400'],
+    ['weight', '-1e-400'],
+    ['weight', '1e-99999999999999999999'],
+    ['reps', '9999.99999999999999999'],
+    ['reps', '5.00000000000000000001'],
+  ])('%s of %s, which JavaScript would round to a valid number', async (field, number) => {
+    const sent = workout({ sets: [{ reps: 5, weight: 100, unit: 'kg' }] });
+    const before = await countEntries();
+    const body = JSON.stringify(sent).replace(
+      new RegExp(`"${field}":\\d+`),
+      `"${field}":${number}`,
+    );
+    expect((await server.log(body)).body).toMatchObject({
+      status: 400,
+      detail: '1 error was found.',
+      errors: [{ field: `sets[0].${field}` }],
+    });
+    expect(await countEntries()).toBe(before);
+  });
+
+  it('but not a number that is only written in another way', async () => {
+    const body = JSON.stringify(workout({ sets: [{ reps: 5, weight: 100, unit: 'kg' }] }));
+    for (const [written, weight] of [
+      ['100.0', 100],
+      ['1e2', 100],
+      ['1.0050E+2', 100.5],
+      ['100.50000000000000000000', 100.5],
+      ['-0', 0],
+      ['0e5', 0],
+    ] as const) {
+      const answer = await server.log(body.replace('"weight":100', `"weight":${written}`));
+      expect(answer.body).toMatchObject({ entries: [{ sets: [{ original: { weight } }] }] });
+    }
+  });
+
   it('a timestamp as date, with the fixed advice', async () => {
     for (const date of ['2026-01-15T10:00:00Z', '2026-01-14T23:30:00+07:00', '2026-01-15T10:00']) {
       const answer = await server.log(workout({ date }));

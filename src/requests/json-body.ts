@@ -31,10 +31,34 @@ export function readJsonBody(maxBytes: number): RequestHandler {
   };
 }
 
+// TypeScript does not know the third argument yet.
+type Reviver = (key: string, value: unknown) => unknown;
+
+/**
+ * JavaScript reads 100.00000000000000000001 as 100. Such a number becomes NaN, which every check of
+ * a number refuses, so the error gets its place like any other.
+ */
+function refuseRounding(_key: string, value: unknown, context: { source?: string }): unknown {
+  if (typeof value !== 'number' || context.source === undefined) return value;
+  return significantPart(context.source) === significantPart(String(value)) ? value : NaN;
+}
+
+/** Gives equal numbers the same text: 100, 100.0 and 1e2 all become "1e2". The sign is left out. */
+function significantPart(number: string): string {
+  const [, whole = '', fraction = '', exponent = '0'] =
+    /^-?(\d+)(?:\.(\d+))?(?:e([+-]?\d+))?$/i.exec(number) ?? [];
+  const digits = (whole + fraction).replace(/^0+/, '');
+  // A loop, because /0+$/ is very slow on a long number with many zeros.
+  let end = digits.length;
+  while (digits[end - 1] === '0') end -= 1;
+  if (end === 0) return '0';
+  return `${digits.slice(0, end)}e${Number(exponent) - fraction.length + digits.length - end}`;
+}
+
 function parseObject(bytes: unknown): Record<string, unknown> | null {
   if (!Buffer.isBuffer(bytes) || !isUtf8(bytes)) return null;
   try {
-    const value: unknown = JSON.parse(bytes.toString('utf8'));
+    const value: unknown = JSON.parse(bytes.toString('utf8'), refuseRounding as Reviver);
     return isObject(value) ? value : null;
   } catch {
     return null;
