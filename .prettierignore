@@ -1,0 +1,7 @@
+dist
+coverage
+drizzle
+docs
+test/oracle
+package-lock.json
+*.md
