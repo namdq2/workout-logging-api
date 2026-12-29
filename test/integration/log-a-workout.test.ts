@@ -361,7 +361,10 @@ describe('requests at the same time', () => {
   it('are kept once if they are copies with one key', async () => {
     const sent = workout();
     const answers = await Promise.all(Array.from({ length: 10 }, () => server.log(sent, 'key')));
-    expect(answers.map(({ status }) => status).sort()).toEqual([...Array<number>(9).fill(200), 201]);
+    expect(answers.map(({ status }) => status).sort()).toEqual([
+      ...Array<number>(9).fill(200),
+      201,
+    ]);
     expect(new Set(answers.flatMap(ids)).size).toBe(1);
     expect(await countEntries(sent.userId)).toBe(1);
   });
