@@ -12,7 +12,21 @@ beforeAll(async () => {
     create function sleep_before_set() returns trigger language plpgsql as
       $$ begin perform pg_sleep((new.reps - 9000) / 10.0); return new; end $$;
     create trigger sleep_before_set before insert on sets for each row
-      when (new.reps > 9000) execute function sleep_before_set()`);
+      when (new.reps > 9000) execute function sleep_before_set();
+
+    -- Only the first save goes wrong: with 8,001 reps it fails after half a second, and with 8,002
+    -- it hangs. The sequence keeps its value after a rollback.
+    create sequence saves;
+    create function first_goes_wrong() returns trigger language plpgsql as
+      $$ begin
+        if nextval('saves') = 1 then
+          perform pg_sleep(case new.reps when 8001 then 0.5 else 60 end);
+          raise exception 'the first save fails';
+        end if;
+        return new;
+      end $$;
+    create trigger first_goes_wrong before insert on sets for each row
+      when (new.reps in (8001, 8002)) execute function first_goes_wrong()`);
 });
 afterAll(() => database.close());
 
@@ -45,6 +59,14 @@ function workout(seconds = 0) {
     date: '2026-01-15',
     exerciseName: 'Squat',
     sets: [{ reps: seconds === 0 ? 5 : 9000 + seconds * 10, weight: 100, unit: 'kg' }],
+  };
+}
+
+async function workoutThatFirst(goes: 'fails' | 'hangs') {
+  await database.pool.query('alter sequence saves restart');
+  return {
+    ...workout(),
+    sets: [{ reps: goes === 'fails' ? 8001 : 8002, weight: 100, unit: 'kg' }],
   };
 }
 
@@ -134,6 +156,57 @@ describe('a slow write', () => {
     expect(await countEntries(withKey.userId)).toBe(0);
     expect(await countEntries(withoutKey.userId)).toBe(0);
     expect((await server.log(workout())).status).toBe(201);
+  });
+});
+
+describe('several copies with one key', () => {
+  it('are saved by exactly one waiting copy if the first one fails', async () => {
+    const { server } = await start();
+    const sent = await workoutThatFirst('fails');
+    const answers = await Promise.all(Array.from({ length: 10 }, () => server.log(sent, 'key')));
+    expect(answers.map(({ status }) => status).sort()).toEqual([
+      ...Array<number>(8).fill(200),
+      201,
+      500,
+    ]);
+    expect(await countEntries(sent.userId)).toBe(1);
+  });
+
+  it('are refused while the first one hangs, and saved once after its limit', async () => {
+    const { server } = await start();
+    const sent = await workoutThatFirst('hangs');
+    const first = server.log(sent, 'key');
+    await writeIsRunning();
+    expectUnavailable(await server.log(sent, 'key'), SEND_AGAIN);
+    const statuses: number[] = [];
+    await until(async () => {
+      statuses.push((await server.log(sent, 'key')).status);
+      return statuses.at(-1) !== 503;
+    });
+    expect(statuses.at(-1)).toBe(201);
+    expectUnavailable(await first, SEND_AGAIN);
+    expect((await server.log(sent, 'key')).status).toBe(200);
+    expect(await countEntries(sent.userId)).toBe(1);
+  });
+
+  it('do not stop other writes while they wait behind a slow first one', async () => {
+    const { server } = await start();
+    const sent = workout(3);
+    const first = server.log(sent, 'key');
+    await writeIsRunning();
+    const copies = Array.from({ length: 9 }, () => timed(server.log(sent, 'key')));
+    const others = Array.from({ length: 100 }, () => workout());
+    const answers = await Promise.all(others.map((other) => server.log(other)));
+    expect(answers.map(({ status }) => status)).toEqual(Array(100).fill(201));
+    for (const { result, ms } of await Promise.all(copies)) {
+      expectUnavailable(result, SEND_AGAIN);
+      expect(ms).toBeGreaterThan(950);
+      expect(ms).toBeLessThan(2000);
+    }
+    const kept = await Promise.all(others.map(({ userId }) => countEntries(userId)));
+    expect(kept).toEqual(Array(100).fill(1));
+    expect((await first).status).toBe(201);
+    expect(await countEntries(sent.userId)).toBe(1);
   });
 });
 
