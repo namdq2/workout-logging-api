@@ -11,11 +11,12 @@ let database: Database;
 beforeAll(async () => {
   testDatabase = await createDatabase();
   database = new Database(new Settings({ DATABASE_URL: testDatabase.url }));
-  // 5,000 entries of 4 sets, half of them for one exercise.
+  // 500 clients with 10 entries of 4 sets. With so few sets for each client, PostgreSQL would
+  // prefer one reused plan after the 5th run, if it were allowed to.
   await testDatabase.pool.query(`
     insert into entries (user_id, exercise_name, exercise, training_day, position)
-      select 'client-7', e, e, date '2020-01-01' + n % 2000, 1
-      from generate_series(1, 5000) n, lateral (select case n % 2 when 0 then 'squat' else 'row' end e);
+      select 'client-' || n % 500, e, e, date '2020-01-01' + n % 2000, 1
+      from generate_series(1, 5000) n, lateral (select case n / 500 % 2 when 0 then 'squat' else 'row' end e);
     insert into sets
       select id, s, user_id, exercise, training_day, (id * s) % 15, kg, 'kg', kg
       from entries, generate_series(1, 4) s, lateral (select 60 + (id * s) % 90 as kg);
@@ -27,7 +28,7 @@ afterAll(async () => {
 });
 
 const PERIODS = [
-  { name: 'a period', periods: [{ from: '2024-01-01', to: '2024-01-31' }] },
+  { name: 'a period', periods: [{ from: '2020-01-01', to: '2025-12-31' }] },
   { name: 'the whole history', periods: [null] },
 ];
 
