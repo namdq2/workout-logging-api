@@ -297,6 +297,21 @@ describe('a body that cannot be read', () => {
     },
   );
 
+  it('gets 400 with its own message if it is nested too deeply', async () => {
+    const nested = (levels: number) => '{"a":'.repeat(levels) + '1' + '}'.repeat(levels);
+    const answer = await post(nested(17_000), 'application/json');
+    expect(answer.body).toEqual({
+      type: 'about:blank',
+      title: 'Bad Request',
+      status: 400,
+      detail: 'The body is nested too deeply.',
+    });
+    expect((await post(nested(100), 'application/json')).body).toMatchObject({
+      status: 400,
+      detail: '5 errors were found.',
+    });
+  });
+
   it('gets 400 if its bytes are not UTF-8, instead of repairing them', async () => {
     const body = Buffer.from(JSON.stringify(workout({ userId: 'client-\xff' })), 'latin1');
     expect(await post(body, 'application/json')).toMatchObject({ status: 400 });

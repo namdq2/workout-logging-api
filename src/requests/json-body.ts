@@ -28,9 +28,13 @@ export function readJsonBody(maxBytes: number): RequestHandler {
         next(isUnknownEncoding(error) ? new UnsupportedMediaTypeException(WRONG_ENCODING) : error);
         return;
       }
-      request.body = parseObject(request.body);
-      if (request.body !== null) next();
-      else next(new BadRequestException({ detail: 'The body must be a JSON object.' }));
+      try {
+        request.body = parseObject(request.body);
+      } catch (problem) {
+        next(problem);
+        return;
+      }
+      next();
     });
   };
 }
@@ -64,12 +68,19 @@ function significantPart(number: string): string {
   return `${digits.slice(0, end)}e${Number(exponent) - fraction.length + digits.length - end}`;
 }
 
-function parseObject(bytes: unknown): Record<string, unknown> | null {
-  if (!Buffer.isBuffer(bytes) || !isUtf8(bytes)) return null;
-  try {
-    const value: unknown = JSON.parse(bytes.toString('utf8'), refuseRounding as Reviver);
-    return isObject(value) ? value : null;
-  } catch {
-    return null;
+function parseObject(bytes: unknown): Record<string, unknown> {
+  let value: unknown;
+  if (Buffer.isBuffer(bytes) && isUtf8(bytes)) {
+    try {
+      value = JSON.parse(bytes.toString('utf8'), refuseRounding as Reviver);
+    } catch (error) {
+      // Too many levels use up the call stack. Any other error means that this is not JSON.
+      if (error instanceof RangeError) {
+        throw new BadRequestException({ detail: 'The body is nested too deeply.' });
+      }
+    }
   }
+  if (!isObject(value))
+    throw new BadRequestException({ detail: 'The body must be a JSON object.' });
+  return value;
 }
