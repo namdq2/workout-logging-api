@@ -1,0 +1,6 @@
+# Added to docker-compose.yml by `npm run test:perf`. It changes one thing: the load test can reach
+# the database, to fill it and to calculate the expected answers. Docker chooses a free port.
+services:
+  database:
+    ports:
+      - 127.0.0.1::5432

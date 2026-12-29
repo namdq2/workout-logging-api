@@ -35,6 +35,7 @@
     "lint": "tsc && eslint . && prettier --check src test config \"*.{js,ts,json}\"",
     "test:unit": "vitest run --project unit",
     "test:integration": "npm run build && vitest run --project integration",
+    "test:perf": "node --experimental-strip-types test/perf/run.ts",
     "migrate": "node dist/migrate.js",
     "start": "node dist/main.js",
     "migration:generate": "drizzle-kit generate"
