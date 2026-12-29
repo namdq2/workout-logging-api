@@ -42,6 +42,11 @@ Option 1. The key is optional.
 
 **The database cannot be reached** when a connection cannot be opened, is lost, or gets no answer. A failure in one request must never stop the API.
 
+**How the API survives a lost connection.** `pool.on('error')` covers only connections that nobody is using. An error on a connection in use stops the whole Node process.
+- Each connection gets its own error listener, added in `pool.on('connect')`.
+- After a lost connection, Drizzle also tries a rollback, which fails too. The caller then sees the error of the rollback, which has no database error code. This must still give 503, not 500.
+- Two tests are required: a transaction that goes over `transaction_timeout`, and a connection lost in the middle of a transaction. In both, the request gets 503 and the next request is answered.
+
 The last five rows were added on 2026-12-29, when the API contract was written. The first version covered only a resend. The lost connection was added later the same day, when the architecture was reviewed. The limit for reads, the 500, and the database that does not answer, came from a design review on the same day. The numbers for reads and for the API's own wait were chosen after it.
 
 **Time limits**
@@ -83,6 +88,14 @@ PostgreSQL 18.6, 3 exercises of 4 sets per request, a pool of 10. No HTTP. The t
 | First copy hangs, resend every second | Refused twice, saved after 5.0 s |
 | First copy takes 3 s, nine copies wait | All nine get the time limit after 1 s. 100 other writes are all kept, the slowest in 1.1 s |
 | 100 different requests at once | All 100 kept, in 68 ms |
+
+**Lost connections**, tried on 2026-12-29 with drizzle-orm 0.45.4, pg 8.23.1 and Node 22. Each case ran in its own process, once while a statement ran and once between two statements.
+
+| Case | Only `pool.on('error')` | With a listener on each connection |
+| --- | --- | --- |
+| The transaction goes over `transaction_timeout` | The process stops | Error of the rollback without a code. The next query works. |
+| The server ends the connection | The process stops | The same |
+| The database is killed, then started again | The process stops | The same |
 
 **Why a separate statement:** a PostgreSQL statement sees only data committed before it started. A copy that claims the key and reads the entries in one statement started before the first copy committed. In the trial it found 0 rows. A second statement sees them. This needs the isolation level READ COMMITTED, the PostgreSQL default. At REPEATABLE READ, the insert of a waiting copy fails with an error instead.
 
