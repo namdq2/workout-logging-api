@@ -333,9 +333,9 @@ it('the log holds nothing that a caller sent', async () => {
   ].map(({ status }) => status);
   expect(statuses).toEqual([201, 200, 422, 400, 500]);
 
-  const last = `/${randomUUID()}`;
-  await server.get(last);
-  await until(() => server.output.includes(last));
+  // The line of this request comes last, so all others are there too.
+  await server.get('/health');
+  await until(() => server.output.includes('"/health"'));
   expect(server.output).toContain('/workout-entries/bulk');
   expect(server.output).not.toMatch(/secret/i);
   expect(server.output).not.toMatch(/1234\.567|559\.99/);

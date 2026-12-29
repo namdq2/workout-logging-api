@@ -16,11 +16,17 @@ export function logRequest(request: Request, response: Response, next: NextFunct
     logger.log({
       requestId,
       method: request.method,
-      path: (request.route as { path: string } | undefined)?.path ?? null,
+      path: endpointOf(request),
       status: response.writableFinished ? response.statusCode : null,
       durationMs: Math.round(performance.now() - start),
       ...(response.locals.failure as object | undefined),
     });
   });
   next();
+}
+
+// The part that reads the body has the same path as its endpoint, but with a slash at the end.
+function endpointOf(request: Request): string | null {
+  const route = request.route as { path: string } | undefined;
+  return route === undefined ? null : route.path.replace(/\/$/, '');
 }

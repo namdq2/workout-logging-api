@@ -58,6 +58,10 @@ describe('the log', () => {
     expect(await linesOf(() => server.send('/Workout-Entries/?userId=a'))).toEqual([
       { ...line, method: 'GET', path: '/workout-entries', status: 200 },
     ]);
+    // Refused before the endpoint gets it, because it is not sent as JSON.
+    expect(await linesOf(() => server.send('/workout-entries', { method: 'POST' }))).toEqual([
+      { ...line, method: 'POST', path: '/workout-entries', status: 415 },
+    ]);
     // The first one is a query whose question mark was encoded by mistake.
     for (const path of ['/workout-entries%3FuserId=secret-client', '/secret-client/x', '/%zz']) {
       expect(await linesOf(() => server.send(path))).toEqual([
