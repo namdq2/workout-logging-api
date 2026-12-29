@@ -4,7 +4,10 @@ import type { NextFunction, Request, Response } from 'express';
 
 const logger = new Logger('Request');
 
-/** Writes one line for each request. The query is left out, because it holds the `userId`. */
+/**
+ * Writes one line for each request. The path is the one of the endpoint, or null if there is none.
+ * The path as sent may hold a `userId`, for example if the `?` before the query was encoded.
+ */
 export function logRequest(request: Request, response: Response, next: NextFunction): void {
   const start = performance.now();
   const requestId = randomUUID();
@@ -13,11 +16,17 @@ export function logRequest(request: Request, response: Response, next: NextFunct
     logger.log({
       requestId,
       method: request.method,
-      path: request.originalUrl.split('?')[0],
+      path: endpointOf(request),
       status: response.writableFinished ? response.statusCode : null,
       durationMs: Math.round(performance.now() - start),
       ...(response.locals.failure as object | undefined),
     });
   });
   next();
+}
+
+// The part that reads the body has the same path as its endpoint, but with a slash at the end.
+function endpointOf(request: Request): string | null {
+  const route = request.route as { path: string } | undefined;
+  return route === undefined ? null : route.path.replace(/\/$/, '');
 }

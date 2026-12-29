@@ -44,8 +44,8 @@ describe('showing a weight', () => {
     expect(showEstimated1RM(set(225, 'lb', 8), 'lb')).toBe(285);
   });
 
-  it('rounds only once, so an exact half in lb still goes up', () => {
-    // 0.15 lb × (1 + 1/30) is exactly 0.155 lb, although its kg value cannot be divided evenly.
+  it('rounds an exact half in lb up, although the value is calculated in kg', () => {
+    // 0.15 lb × (1 + 1/30) is exactly 0.155 lb.
     expect(showEstimated1RM(set(0.15, 'lb', 1), 'lb')).toBe(0.16);
   });
 
@@ -79,13 +79,12 @@ describe('the list of units', () => {
   it('holds kg and lb', () => {
     expect(isUnit('kg')).toBe(true);
     expect(isUnit('lb')).toBe(true);
-    expect(unitNames()).toBe('kg or lb');
+    // Not the whole text, so that a new unit does not turn this test red.
+    expect(unitNames()).toMatch(/^kg\b.*\blb\b/);
+    expect(unitNames()).toMatch(/ or \w+$/);
   });
 
-  it.each(['KG', 'stone', '', ' kg', 'constructor', '__proto__', null, 1])(
-    'refuses %s',
-    (value) => {
-      expect(isUnit(value)).toBe(false);
-    },
-  );
+  it.each(['KG', 'ton', '', ' kg', 'constructor', '__proto__', null, 1])('refuses %s', (value) => {
+    expect(isUnit(value)).toBe(false);
+  });
 });

@@ -19,6 +19,7 @@ Status: accepted, 2026-12-29. Tags and rules: [01-business.md](../01-business.md
 Option 1.
 
 - **Same exercise:** names are compared after four steps: Unicode NFC, lower case, no spaces at the ends, single spaces inside. A space is any Unicode whitespace, so a tab or a non-breaking space counts too. This was made clear on 2026-12-29, after a design review. The name as typed is kept and shown.
+- **Greek sigma:** its two small forms, `σ` and `ς`, count as one letter. The form depends only on the place in the word, so without this a search for a part of a name could miss it. Added on 2026-12-29, after a review.
 - **NFC** makes the two ways to encode an accented letter equal. It extends rule 17, with the owner's approval.
 - **Search:** the history finds part of a name. `%`, `_` and `\` are ordinary characters, and a test checks all three. Records need the full name.
 - **Muscle groups:** `config/muscle-groups.json` lists the groups of each exercise, one or more. It is mounted into the container and checked at start.

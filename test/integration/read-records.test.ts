@@ -226,6 +226,25 @@ describe('equal sets', () => {
     expect(await sources(user)).toEqual(Array(3).fill(`${first}/2`));
   });
 
+  it('of one entry give it to the first set, also if the database stored a later one before it', async () => {
+    const user = randomUUID();
+    const { rows } = await database.pool.query<{ id: string }>(
+      `insert into entries (user_id, exercise_name, exercise, training_day, position)
+       values ($1, 'Squat', 'squat', '2026-01-20', 1) returning id`,
+      [user],
+    );
+    const id = rows[0]!.id;
+    for (const setNumber of [3, 2, 1]) {
+      await database.pool.query(
+        `insert into sets
+           (entry_id, set_number, user_id, exercise, training_day, reps, weight, unit, weight_kg)
+         values ($1, $2, $3, 'squat', '2026-01-20', 5, 100, 'kg', 100)`,
+        [id, setNumber, user],
+      );
+    }
+    expect(await sources(user)).toEqual(Array(3).fill(`${id}/1`));
+  });
+
   // Each pair is logged in both orders. A rounding error favours one of the two sets, so in one of
   // the orders the later set would win.
   it.each<[string, number, SentSet, SentSet]>([
@@ -272,7 +291,7 @@ describe('a wrong request', () => {
     ['a day not in the calendar', { ...valid, from: '2026-01-01', to: '2026-02-30' }, ['to']],
     ['a day before 1900', { ...valid, from: '1899-12-31', to: '2026-01-01' }, ['from']],
     ['empty days', { ...valid, from: '', to: '' }, ['from', 'to']],
-    ['an unknown unit', { ...valid, unit: 'stone' }, ['unit']],
+    ['an unknown unit', { ...valid, unit: 'ton' }, ['unit']],
     ['an unknown parameter', { ...valid, exercise: 'x' }, ['exercise']],
     ['several errors', { from: 'x', unit: 'x' }, ['userId', 'exerciseName', 'from', 'to', 'unit']],
   ])('gets 400 for %s', async (_, query, fields) => {

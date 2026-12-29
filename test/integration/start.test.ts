@@ -79,7 +79,12 @@ describe('a new unit', () => {
     // 5,000 kg is about 787.365 stone.
     expect((await server.log(workout(787.4, 'stone'))).status).toBe(400);
     expect((await server.log(workout(1, 'ton'))).body).toMatchObject({
-      errors: [{ field: 'sets[0].unit', message: '`unit` must be kg, lb, or stone.' }],
+      errors: [
+        {
+          field: 'sets[0].unit',
+          message: expect.stringMatching(/^`unit` must be kg, lb, .*\bstone\b.*\.$/) as string,
+        },
+      ],
     });
     await server.log(workout(63.503, 'kg'));
     const query = { userId: 'stone-client', exerciseName: 'squat', unit: 'stone' };
