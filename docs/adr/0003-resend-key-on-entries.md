@@ -45,7 +45,8 @@ Option 1. The key is optional.
 **How the API survives a lost connection.** `pool.on('error')` covers only connections that nobody is using. An error on a connection in use stops the whole Node process.
 - Each connection gets its own error listener, added in `pool.on('connect')`.
 - After a lost connection, Drizzle also tries a rollback, which fails too. The caller then sees the error of the rollback, which has no database error code. This must still give 503, not 500.
-- Two tests are required: a transaction that goes over `transaction_timeout`, and a connection lost in the middle of a transaction. In both, the request gets 503 and the next request is answered.
+- The API takes the connection from the pool itself and runs the Drizzle transaction on it. It always gives the connection back, or closes it after an error. If Drizzle takes the connection and `begin` fails, version 0.45.4 never gives it back. Ten such failures would leave the API without connections until a restart.
+- Three tests are required: a transaction that goes over `transaction_timeout`, a connection lost in the middle of a transaction, and a database that hangs at `begin` and then runs again. In each, the request gets 503. The next request is answered, in the third test once the database runs again.
 
 The last five rows were added on 2026-12-29, when the API contract was written. The first version covered only a resend. The lost connection was added later the same day, when the architecture was reviewed. The limit for reads, the 500, and the database that does not answer, came from a design review on the same day. The numbers for reads and for the API's own wait were chosen after it.
 
@@ -96,6 +97,8 @@ PostgreSQL 18.6, 3 exercises of 4 sets per request, a pool of 10. No HTTP. The t
 | The transaction goes over `transaction_timeout` | The process stops | Error of the rollback without a code. The next query works. |
 | The server ends the connection | The process stops | The same |
 | The database is killed, then started again | The process stops | The same |
+
+**The database hangs at `begin`**, with a pool of 2, a listener on each connection, and two transactions at once. When Drizzle took the connections, both were lost, and all 4 later queries failed although the database ran again. When our code took them and closed them after the error, all 4 worked.
 
 **Why a separate statement:** a PostgreSQL statement sees only data committed before it started. A copy that claims the key and reads the entries in one statement started before the first copy committed. In the trial it found 0 rows. A second statement sees them. This needs the isolation level READ COMMITTED, the PostgreSQL default. At REPEATABLE READ, the insert of a waiting copy fails with an error instead.
 
