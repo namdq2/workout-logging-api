@@ -17,13 +17,13 @@ Each one was tried on PostgreSQL 18.6, with 7 deliberate mistakes to see what th
 | Kysely 0.29.10 | 7 | Rejected: table types are written by hand and can differ from the database without the compiler noticing |
 | Prisma 8.0.1 | 7 | Rejected: version 8 is a rewrite, released 7 days before this decision |
 | TypeORM 1.1.4 | 4 | Rejected: it cannot declare the record indexes, and query conditions are text |
-| pg 8.23.1 | 1 | Rejected: the clearest SQL, but almost no mistake is caught |
+| pg 8.23.1 alone | 1 | Rejected: the clearest SQL, but almost no mistake is caught |
 
 ## Decision
 
 NestJS and Drizzle.
 
-- **Versions are exact, without `^`:** drizzle-orm 0.45.4 and its migration tool drizzle-kit 0.31.11.
+- **Versions are exact, without `^`:** drizzle-orm 0.45.4, its migration tool drizzle-kit 0.31.11, and the PostgreSQL driver pg 8.23.1.
 - **The owner reads the SQL of every migration before it runs.**
 - **The estimated 1RM expression is written in one piece, in one place.** When we built it from two fragments, Drizzle and Kysely dropped the brackets: `weight_kg * 30 + reps`. The compiler does not notice, so the goal 1 test must fail on it.
 
