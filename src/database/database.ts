@@ -139,7 +139,7 @@ function toException(error: unknown, unavailable: string): unknown {
   // Only the server gives a code. Without one the connection was lost, and this may be the error
   // of the rollback that Drizzle tried afterwards.
   if (state === undefined) return busy('The connection to the database was lost.');
-  if (state === LOCK_NOT_AVAILABLE) return busy('Another copy of the request is still running.');
+  if (state === LOCK_NOT_AVAILABLE) return busy('The database did not give a lock in time.');
   if (state === TRANSACTION_TIMEOUT) return busy('The transaction went over its time limit.');
   if (UNAVAILABLE_CLASSES.includes(state.slice(0, 2))) return busy(`Database error ${state}.`);
   return new Error('Unexpected database error', { cause: `Database error ${state}.` });
