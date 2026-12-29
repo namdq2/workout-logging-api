@@ -2,6 +2,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // The output of a passed test is shown too, because it holds the seed of the random histories.
+    silent: false,
     projects: [
       { test: { name: 'unit', include: ['src/**/*.test.ts'] } },
       {
