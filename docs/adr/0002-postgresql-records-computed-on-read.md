@@ -26,7 +26,7 @@ Option 1.
 - **Comparing estimated 1RM**: use `kg × (30 + reps)`. 30 × 50 and 37.5 × 40 are both exactly 1500. Divide by 30 only for display.
 - **Writing**: one transaction for the whole request. Entry ids follow the order sent. No record is read or updated.
 
-Weight details are left to decision 5, and how an exercise is identified to decision 6.
+[ADR 0005](0005-exact-decimal-weights.md) covers weights, and [ADR 0006](0006-exercise-names-and-muscle-groups.md) covers how an exercise is identified.
 
 **The copied columns cannot drift.** A foreign key from `sets` covers entry `id`, client, exercise and training day together, and all four are NOT NULL. `entries` needs a unique constraint on the same four columns for this. We tested it on PostgreSQL 18.6:
 - a set that differs from its entry, or has no day, is refused
@@ -54,7 +54,7 @@ The owner's reason:
 | Log one entry of 4 sets | 6 ms | 7 ms | 8 ms |
 
 - **Conditions:** PostgreSQL 18.6 and MongoDB 8.0 in Docker on an Apple M1 Pro, with 2 CPUs shared with other idle containers. One client with 50,000 entries of 4 sets, half for one exercise, and 50,000 entries from other clients. Spreading them over five years is our assumption.
-- **Limits:** database and driver only, **no HTTP and no application code**. The scripts were temporary and are not in the repo. The phase 6 load test replaces these numbers.
+- **Limits:** database and driver only, **no HTTP and no application code**. The scripts were temporary and are not in the repo. The load test replaces these numbers.
 - **Harder cases for option 1, two light months:** 127 ms on PostgreSQL 17, 111 ms with weights in steps of 0.1.
 - **Rejected:** only the training day index, 423 ms for all-time records. Copying a period before choosing, 400 ms for the two halves.
 - **Also rejected: storing the best of each day**, per client, exercise and record type.
@@ -69,7 +69,7 @@ The owner's reason:
 1. **Record queries are planned for the real dates of each request.** By default PostgreSQL may reuse one general plan. In our check it did so from the 6th run, and the two halves took 86 ms instead of 0.5 ms for one request. Connections therefore set `plan_cache_mode = force_custom_plan`.
 2. **A test detects a reused plan.** It runs the real comparison query 12 times on one connection, **under a statement name**. It then requires that name in `pg_prepared_statements`, with `custom_plans = 12` and `generic_plans = 0`. With the default setting our check showed 7 generic plans.
    - Corrected on 2026-12-29. The first version did not ask for a name. Unnamed statements are not listed in that view, so the test would have passed without checking anything. See [ADR 0008](0008-nestjs-and-drizzle.md).
-3. **The phase 6 load test includes two months of very light training**, the slowest case.
+3. **The load test includes two months of very light training**, the slowest case.
 4. **The version is fixed at `postgres:18.6-alpine`**, in Docker and in tests. PostgreSQL 18 [added skip scans](https://www.postgresql.org/docs/18/release-18.html), which these queries use. Before a major upgrade, measure again. Text keys use the `C` collation, so a change of operating system cannot reorder them.
 
 ## No cache

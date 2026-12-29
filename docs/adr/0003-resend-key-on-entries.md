@@ -20,7 +20,7 @@ Option 1. The key is optional.
 
 - **Key:** the `Idempotency-Key` header, 1 to 100 characters, compared exactly as sent. An empty or longer key gets 400. It belongs to one client, so two clients may use the same key. It never expires.
 - **Stored:** each entry has the key, or nothing, and its position in the request. Client, key and position are unique together. Entries without a key never conflict.
-- **A request is accepted or refused as a whole.** If any part is invalid, nothing is stored and all errors are returned together, within the limits of [ADR 0004](0004-invalid-input-is-refused.md). This settles that part of decision 4.
+- **A request is accepted or refused as a whole.** If any part is invalid, nothing is stored and all errors are returned together, within the limits of [ADR 0004](0004-invalid-input-is-refused.md).
 
 **One write**
 1. Validate. If anything is wrong, answer 400. The key stays unused, so the corrected request may use it.
@@ -103,7 +103,7 @@ PostgreSQL 18.6, 3 exercises of 4 sets per request, a pool of 10. No HTTP. The t
 
 - **Known limit: without a key, a request sent twice is stored twice.** Records stay right, but the history does not. The README's curl examples create a new key each time.
 - **The README recommends a UUID, created when the form opens, not when Save is pressed.** Otherwise a double tap makes two keys and two workouts. The app keeps the key until it gets 200 or 201.
-- **Decisions 5 and 6 must not cause false refusals.** The request and the stored entry go through the same conversion before they are compared, and extra decimals are refused, not rounded.
+- **[ADR 0005](0005-exact-decimal-weights.md) and [ADR 0006](0006-exercise-names-and-muscle-groups.md) must not cause false refusals.** The request and the stored entry go through the same conversion before they are compared, and extra decimals are refused, not rounded.
 - **Why not option 3:** in the trial, two requests with the same two entries in opposite order blocked each other, and one failed. It would fit better if valid parts of a bad request were kept.
 
 **Moving to option 2, when editing entries is allowed.** An edited entry no longer matches its original request, so a late resend would get 422. Before the first edit: create the table, fill it from the entries, write to both, then compare with the table. This is cheap only while no entry has been edited. The API does not change.
