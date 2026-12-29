@@ -3,6 +3,10 @@ import { BadRequestException, UnsupportedMediaTypeException } from '@nestjs/comm
 import { raw, type RequestHandler } from 'express';
 import { isObject } from './fields.js';
 
+const WRONG_ENCODING = {
+  detail: 'This `Content-Encoding` is not supported. Send the body without one.',
+};
+
 /**
  * Reads the body as a JSON object. The JSON parser of Express is not used, because it accepts an
  * empty body and lists, and replaces bytes that are not UTF-8.
@@ -21,7 +25,7 @@ export function readJsonBody(maxBytes: number): RequestHandler {
     }
     readBytes(request, response, (error?: unknown) => {
       if (error !== undefined) {
-        next(error);
+        next(isUnknownEncoding(error) ? new UnsupportedMediaTypeException(WRONG_ENCODING) : error);
         return;
       }
       request.body = parseObject(request.body);
@@ -29,6 +33,11 @@ export function readJsonBody(maxBytes: number): RequestHandler {
       else next(new BadRequestException({ detail: 'The body must be a JSON object.' }));
     });
   };
+}
+
+// Express has one status for both kinds of 415, and tells them apart by the type.
+function isUnknownEncoding(error: unknown): boolean {
+  return (error as { type?: string }).type === 'encoding.unsupported';
 }
 
 // TypeScript does not know the third argument yet.

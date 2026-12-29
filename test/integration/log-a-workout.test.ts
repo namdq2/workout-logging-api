@@ -327,6 +327,22 @@ describe('a body that cannot be read', () => {
   });
 });
 
+describe('a body with a wrong Content-Encoding', () => {
+  it('gets 415 with a message about the encoding', async () => {
+    const answer = await server.send('/workout-entries', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'foo' },
+      body: JSON.stringify(workout()),
+    });
+    expect(answer.body).toEqual({
+      type: 'about:blank',
+      title: 'Unsupported Media Type',
+      status: 415,
+      detail: 'This `Content-Encoding` is not supported. Send the body without one.',
+    });
+  });
+});
+
 describe('a key', () => {
   it('has 1 to 100 characters', async () => {
     for (const key of ['', 'k'.repeat(101)]) {
