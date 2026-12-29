@@ -116,7 +116,7 @@ GET /personal-records/comparison?userId=client-7&exerciseName=bench%20press&from
 
 ## Errors
 
-Every error uses the format of [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html). An unknown path gets 404, an unknown field or parameter gets 400, and an unexpected failure gets 500 without internal details. A 400 lists every error at once, up to 100, and `detail` says if there are more. A list that is too long gives one error, and its items are not checked. A body that is not a JSON object gets 400 without `errors` ([ADR 0004](adr/0004-invalid-input-is-refused.md)). There is one exception: if the URL and the headers together are over 16 KB, or the request is not valid HTTP, Node.js refuses it before the API sees it, and the answer has no body.
+Every error uses the format of [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html). An unknown path gets 404, an unknown field or parameter gets 400, and an unexpected failure gets 500 without internal details. A 400 lists every error at once, up to 100, and `detail` says if there are more. A list that is too long gives one error, and its items are not checked. A body that is not a JSON object gets 400 without `errors` ([ADR 0004](adr/0004-invalid-input-is-refused.md)). The exception is a request that Node.js refuses before the API sees it, for example because the URL and the headers together are over 16 KB, or because it is not valid HTTP. That answer has no body.
 
 ```json
 { "type": "about:blank", "title": "Bad Request", "status": 400, "detail": "2 errors were found.",
