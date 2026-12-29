@@ -275,7 +275,7 @@ The order is the one in [section 7](#7-deployment-view):
 
 ### 8.7 Configuration
 
-**Settings are read and checked once, at start.** They include the database connection, the port, the size limits and the muscle group file. To change a muscle group, edit the file and restart. The database password comes from an environment variable, and it is never committed or printed.
+**Settings are read and checked once, at start.** They include the database connection, the port, the size limits and the muscle group file. To change a muscle group, edit the file and restart. The compose file has a default database password for a personal computer only, and an environment variable can change it. The password is never written to the logs. [DECIDED] The owner's reason: "The database port is closed to the outside, and a new person must be able to run the project straight away."
 
 ## 9. Architecture Decisions
 
