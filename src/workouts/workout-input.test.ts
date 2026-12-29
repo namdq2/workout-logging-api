@@ -6,13 +6,13 @@ const NOW = new Date('2026-01-15T09:00:00Z');
 const SET = { reps: 8, weight: 225, unit: 'lb' };
 const BODY = { userId: 'client-7', date: '2026-01-15', exerciseName: ' Bench  Press', sets: [SET] };
 
-function read(body: Record<string, unknown>, idempotencyKey?: string) {
-  return readSingleWorkout({ body, query: {}, idempotencyKey }, 30, NOW);
+function read(body: Record<string, unknown>, ...idempotencyKeys: string[]) {
+  return readSingleWorkout({ body, query: {}, idempotencyKeys }, 30, NOW);
 }
 
-function errorsOf(body: Record<string, unknown>, key?: string): Record<string, string> {
+function errorsOf(body: Record<string, unknown>, ...keys: string[]): Record<string, string> {
   try {
-    read(body, key);
+    read(body, ...keys);
   } catch (error) {
     const { errors } = (error as BadRequestException).getResponse() as {
       errors: { field: string; message: string }[];

@@ -1,6 +1,8 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
+import { request, type IncomingMessage } from 'node:http';
 import { connect } from 'node:net';
+import { json } from 'node:stream/consumers';
 
 export interface Answer {
   status: number;
@@ -73,6 +75,17 @@ export class Server {
   get(path: string, query: Record<string, string> = {}): Promise<Answer> {
     const search = new URLSearchParams(query).toString();
     return this.send(search === '' ? path : `${path}?${search}`);
+  }
+
+  /** Sends a header for each key. `fetch` cannot do this, because it joins them. */
+  async logWithKeys(workout: unknown, keys: string[]): Promise<Answer> {
+    const sent = request(`http://127.0.0.1:${this.port}/workout-entries`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': keys },
+    });
+    sent.end(JSON.stringify(workout));
+    const [response] = (await once(sent, 'response')) as [IncomingMessage];
+    return { status: response.statusCode!, headers: new Headers(), body: await json(response) };
   }
 
   /** Sends the first half of a request, and never the rest. */

@@ -21,7 +21,8 @@ const MAX_REPS = 10_000;
 export interface LogRequest {
   body: Record<string, unknown>;
   query: Record<string, string | string[]>;
-  idempotencyKey: string | undefined;
+  /** The value of each `Idempotency-Key` header. */
+  idempotencyKeys: string[];
 }
 
 /**
@@ -29,7 +30,7 @@ export interface LogRequest {
  * used after an error, and `throwIfAny` makes sure of that.
  */
 export function readSingleWorkout(
-  { body, query, idempotencyKey }: LogRequest,
+  { body, query, idempotencyKeys }: LogRequest,
   maxSets: number,
   now: Date,
 ): Workout {
@@ -37,7 +38,7 @@ export function readSingleWorkout(
   readQuery(errors, query, []);
   checkKnownFields(errors, body, ['userId', 'date', 'exerciseName', 'sets']);
   const workout = {
-    ...readHead(errors, body, idempotencyKey, now),
+    ...readHead(errors, body, idempotencyKeys, now),
     entries: [readEntry(errors, body, maxSets)],
   };
   errors.throwIfAny();
@@ -48,15 +49,23 @@ export function readSingleWorkout(
 function readHead(
   errors: InputErrors,
   body: Record<string, unknown>,
-  idempotencyKey: string | undefined,
+  idempotencyKeys: string[],
   now: Date,
 ): Omit<Workout, 'entries'> {
-  const key =
-    idempotencyKey === undefined ? null : readText(errors, 'Idempotency-Key', idempotencyKey);
+  const idempotencyKey = readKey(errors, idempotencyKeys);
   const userId = readText(errors, 'userId', body.userId);
   const problem = checkTrainingDay(body.date, now);
   if (problem !== null) errors.add('date', problem);
-  return { userId, trainingDay: body.date as string, idempotencyKey: key };
+  return { userId, trainingDay: body.date as string, idempotencyKey };
+}
+
+function readKey(errors: InputErrors, keys: string[]): string | null {
+  if (keys.length === 0) return null;
+  if (keys.length > 1) {
+    errors.add('Idempotency-Key', '`Idempotency-Key` must be sent only once.');
+    return null;
+  }
+  return readText(errors, 'Idempotency-Key', keys[0]);
 }
 
 function readEntry(

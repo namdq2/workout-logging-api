@@ -1,5 +1,5 @@
-import { Body, Controller, Headers, HttpStatus, Post, Query, Res } from '@nestjs/common';
-import type { Response } from 'express';
+import { Body, Controller, HttpStatus, Post, Query, Req, Res } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import type { LogRequest } from './workout-input.js';
 import { WorkoutLogging, type LogResult } from './workout-logging.js';
 
@@ -11,10 +11,12 @@ export class WorkoutsController {
   async logOne(
     @Body() body: LogRequest['body'],
     @Query() query: LogRequest['query'],
-    @Headers('idempotency-key') idempotencyKey: string | undefined,
+    @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<LogResult['answer']> {
-    const { isNew, answer } = await this.logging.logOne({ body, query, idempotencyKey });
+    // `headers` would join a repeated key into one, and hide it.
+    const idempotencyKeys = request.headersDistinct['idempotency-key'] ?? [];
+    const { isNew, answer } = await this.logging.logOne({ body, query, idempotencyKeys });
     response.status(isNew ? HttpStatus.CREATED : HttpStatus.OK);
     return answer;
   }

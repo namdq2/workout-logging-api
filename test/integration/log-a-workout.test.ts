@@ -344,6 +344,21 @@ describe('a body with a wrong Content-Encoding', () => {
 });
 
 describe('a key', () => {
+  it.each([
+    ['a', 'b'],
+    ['a', 'a'],
+    ['', ''],
+  ])('may not be sent twice: %j and %j', async (first, second) => {
+    const sent = workout();
+    const answer = await server.logWithKeys(sent, [first, second]);
+    expect(answer.body).toMatchObject({
+      status: 400,
+      detail: '1 error was found.',
+      errors: [{ field: 'Idempotency-Key', message: '`Idempotency-Key` must be sent only once.' }],
+    });
+    expect(await countEntries(sent.userId)).toBe(0);
+  });
+
   it('has 1 to 100 characters', async () => {
     for (const key of ['', 'k'.repeat(101)]) {
       const sent = workout();
