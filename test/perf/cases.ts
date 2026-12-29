@@ -28,7 +28,6 @@ const SECOND_HALF = { from: '2023-07-01', to: LAST_DAY };
 export async function readCases(api: string, database: pg.Client): Promise<Case[]> {
   const nearTheEnd = CLIENT_ENTRIES - 100;
   const records = { userId: CLIENT, exerciseName: EXERCISE };
-  const [halfA, halfB] = [SECOND_HALF, FIRST_HALF];
   const compare = (a: Period, b: Period) => ({
     ...records,
     ...a,
@@ -96,7 +95,7 @@ export async function readCases(api: string, database: pg.Client): Promise<Case[
     ),
     await comparison('Comparison: two months', LAST_MONTH, MONTH_BEFORE),
     await comparison('Comparison: two very light months', LIGHT_MONTHS[1], LIGHT_MONTHS[0]),
-    await comparison('Comparison: two halves of the history', halfA, halfB),
+    await comparison('Comparison: two halves of the history', SECOND_HALF, FIRST_HALF),
   ];
 }
 

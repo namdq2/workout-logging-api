@@ -115,6 +115,9 @@ export async function checkData(client: pg.Client): Promise<string> {
     assert.ok(lb > 0.45 && lb < 0.55, `${exercise}: ${lb * 100}% of the sets are in lb, not half`);
   }
 
+  const measured = exercises.find(({ exercise }) => exercise === EXERCISE.toLowerCase())!;
+  assert.ok(measured.weights > 3000, `only ${measured.weights} different weights`);
+
   // In every record type, the best light set must come after the worst other set.
   const { rows: light } = await client.query<Record<string, boolean>>(
     `select
@@ -130,7 +133,6 @@ export async function checkData(client: pg.Client): Promise<string> {
   );
   assert.deepEqual(light, [{ weight: true, volume: true, one_rm: true }]);
 
-  const measured = exercises.find(({ exercise }) => exercise === EXERCISE.toLowerCase())!;
   return (
     `${2 * CLIENT_ENTRIES} entries of 4 sets, from ${FIRST_DAY} to ${LAST_DAY}. ` +
     `One client has ${CLIENT_ENTRIES}, and ${CLIENT_ENTRIES / 2} of them are ${EXERCISE}: ` +
