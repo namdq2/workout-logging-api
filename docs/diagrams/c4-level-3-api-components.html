@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Components of the API service</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500;600&family=Noto+Serif:ital@0;1&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&family=Noto+Sans+TC:wght@400;500;600&family=Noto+Serif+TC:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f5f5f5;   /* white-smoke */
+      --color-ink:     #2d3142;   /* jet-black */
+      --color-muted:   #4f5d75;   /* blue-slate */
+      --color-accent:  #eb6c36;   /* atomic-tangerine */
+      --font-sans:     'Geist', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+
+    .frame { max-width: 1040px; width: 100%; }
+    /* The SVG holds its readable width (min-width == the viewBox width, so the
+       type ramp is never silently scaled down). This wrapper lets a narrow
+       screen scroll the diagram instead of the whole page. */
+    .diagram-container { width: 100%; overflow-x: auto; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+
+    svg { width: 100%; min-width: 1040px; display: block; }
+    /* Paper has no scrollbar, so the local scroller would clip instead of
+       scroll. Let the diagram scale down to the sheet: smaller but whole
+       beats sharp but cut off. Must come after the svg rule above - a media
+       query adds no specificity, so a later plain rule would win. */
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">C4 level 3 · Components</p>
+    <h1>Components of the API service</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 1040 1352" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="c4-level-3-api-components-title c4-level-3-api-components-desc">
+        <title id="c4-level-3-api-components-title">Components of the API service</title>
+        <desc id="c4-level-3-api-components-desc">Workout logging writes to the database. Workout history and Personal records only read from it. All three use the shared components.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+        </defs>
+
+        <rect width="100%" height="100%" fill="#f5f5f5"/>
+
+        <text x="40" y="40" fill="#4f5d75" font-size="11" font-family="'Geist Mono', monospace" letter-spacing="0.14em">C4 LEVEL 3: COMPONENTS</text><text x="40" y="70" fill="#2d3142" font-size="28" font-family="'Instrument Serif', serif">API service</text>
+<rect x="24" y="232" width="992" height="664" rx="8" fill="rgba(45,49,66,0.02)" stroke="#7a8399" stroke-width="1" stroke-dasharray="6,4"/><text x="40" y="252" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" letter-spacing="0.14em">CONTAINER: API SERVICE</text>
+<rect x="40" y="264" width="348" height="368" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/><text x="56" y="284" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" letter-spacing="0.14em">MODULE: WORKOUTS</text>
+<rect x="488" y="264" width="216" height="432" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/><text x="504" y="284" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" letter-spacing="0.14em">SHARED MODULES</text>
+<rect x="804" y="264" width="196" height="368" rx="8" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)" stroke-width="1"/><text x="820" y="284" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" letter-spacing="0.14em">MODULE: RECORDS</text>
+<path d="M214,184 V296" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" />
+<rect x="222" y="200.0" width="298" height="16" rx="2" fill="#f5f5f5"/>
+<text x="226" y="212.0" fill="#2e5aa8" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">Sends workouts, asks for history (JSON/HTTP)</text>
+<path d="M972,184 V296" fill="none" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)" />
+<rect x="771" y="200.0" width="193" height="16" rx="2" fill="#f5f5f5"/>
+<text x="960" y="212.0" fill="#2e5aa8" font-size="12" font-family="'Geist', sans-serif" text-anchor="end">Asks for records (JSON/HTTP)</text>
+<path d="M130,420 V476" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)" />
+<rect x="138" y="432.0" width="81" height="32" rx="2" fill="#ededee"/>
+<text x="142" y="444.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">Passes</text>
+<text x="142" y="460.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">the filters</text>
+<path d="M298,420 V476" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)" />
+<rect x="306" y="432.0" width="67" height="32" rx="2" fill="#ededee"/>
+<text x="310" y="444.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">Passes</text>
+<text x="310" y="460.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">the input</text>
+<path d="M902,420 V476" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)" />
+<rect x="910" y="432.0" width="81" height="32" rx="2" fill="#ededee"/>
+<text x="914" y="444.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">Passes</text>
+<text x="914" y="460.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">the request</text>
+<path d="M388,556 H488" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)" />
+<rect x="398.0" y="500" width="80" height="48" rx="2" fill="#f1f1f1"/>
+<text x="438" y="512" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">Check and</text>
+<text x="438" y="528" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">convert</text>
+<text x="438" y="544" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">data with</text>
+<path d="M804,556 H704" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)" />
+<rect x="714.0" y="500" width="80" height="48" rx="2" fill="#f1f1f1"/>
+<text x="754" y="512" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">Checks and</text>
+<text x="754" y="528" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">converts</text>
+<text x="754" y="544" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">data with</text>
+<path d="M596,680 V752" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)" />
+<rect x="604" y="716.0" width="153" height="16" rx="2" fill="#f1f1f1"/>
+<text x="608" y="728.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">Gets the muscle groups</text>
+<path d="M344,616 V804 Q344,812 352,812 H504" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)" />
+<rect x="371.0" y="788" width="114" height="16" rx="2" fill="#f1f1f1"/>
+<text x="428" y="800" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">Reads the limits</text>
+<path d="M596,872 V968" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)" />
+<rect x="604" y="916.0" width="160" height="32" rx="2" fill="#f5f5f5"/>
+<text x="608" y="928.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">Reads the muscle groups</text>
+<text x="608" y="944.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">at start (file read)</text>
+<path d="M130,616 V1124" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)" />
+<rect x="138" y="992.0" width="100" height="32" rx="2" fill="#f5f5f5"/>
+<text x="142" y="1004.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">Reads entries</text>
+<text x="142" y="1020.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">and sets (SQL)</text>
+<path d="M284,616 V1124" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)" />
+<rect x="292" y="984.0" width="173" height="48" rx="2" fill="#f5f5f5"/>
+<text x="296" y="996.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">Writes entries and sets</text>
+<text x="296" y="1012.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">in one transaction, reads</text>
+<text x="296" y="1028.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">them for a resend (SQL)</text>
+<path d="M902,616 V1124" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)" />
+<rect x="910" y="984.0" width="67" height="48" rx="2" fill="#f5f5f5"/>
+<text x="914" y="996.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">Reads the</text>
+<text x="914" y="1012.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">best sets</text>
+<text x="914" y="1028.0" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="start">(SQL)</text>
+<rect x="52" y="96" width="940" height="88" rx="6" fill="#f5f5f5"/>
+<rect x="52" y="96" width="940" height="88" rx="6" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)" stroke-width="1"/>
+<rect x="60" y="104" width="116" height="16" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="118.0" y="115.5" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">EXTERNAL SYSTEM</text>
+<text x="522.0" y="144" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Calling app</text>
+<text x="522.0" y="166" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">Sends the requests and shows the answers.</text>
+<rect x="52" y="296" width="324" height="124" rx="6" fill="#f5f5f5"/>
+<rect x="52" y="296" width="324" height="124" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="60" y="304" width="74" height="16" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="97.0" y="315.5" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text>
+<text x="214.0" y="344" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Workouts controller</text>
+<text x="214.0" y="362" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle">NestJS controller</text>
+<text x="214.0" y="384" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">Takes the request and</text>
+<text x="214.0" y="400" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">sends the answer.</text>
+<rect x="812" y="296" width="180" height="124" rx="6" fill="#f5f5f5"/>
+<rect x="812" y="296" width="180" height="124" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="820" y="304" width="74" height="16" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="857.0" y="315.5" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text>
+<text x="902.0" y="344" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Records controller</text>
+<text x="902.0" y="362" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle">NestJS controller</text>
+<text x="902.0" y="384" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">Takes the request and</text>
+<text x="902.0" y="400" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">sends the answer.</text>
+<rect x="52" y="476" width="156" height="140" rx="6" fill="#f5f5f5"/>
+<rect x="52" y="476" width="156" height="140" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="60" y="484" width="74" height="16" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="97.0" y="495.5" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text>
+<text x="130.0" y="524" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Workout history</text>
+<text x="130.0" y="542" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle">NestJS, Drizzle</text>
+<text x="130.0" y="564" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">Filters the history</text>
+<text x="130.0" y="580" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">and returns it</text>
+<text x="130.0" y="596" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">in pages.</text>
+<rect x="220" y="476" width="156" height="140" rx="6" fill="#f5f5f5"/>
+<rect x="220" y="476" width="156" height="140" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="228" y="484" width="74" height="16" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="265.0" y="495.5" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text>
+<text x="298.0" y="524" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Workout logging</text>
+<text x="298.0" y="542" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle">NestJS, Drizzle</text>
+<text x="298.0" y="564" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">Checks, converts and</text>
+<text x="298.0" y="580" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">saves a workout.</text>
+<text x="298.0" y="596" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">Recognises a resend.</text>
+<rect x="812" y="476" width="180" height="140" rx="6" fill="#f5f5f5"/>
+<rect x="812" y="476" width="180" height="140" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+<rect x="820" y="484" width="74" height="16" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="857.0" y="495.5" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text>
+<text x="902.0" y="524" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Personal records</text>
+<text x="902.0" y="542" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle">NestJS, Drizzle</text>
+<text x="902.0" y="564" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">Finds the records and</text>
+<text x="902.0" y="580" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">compares two periods.</text>
+<rect x="504" y="296" width="184" height="120" rx="6" fill="#f5f5f5"/>
+<rect x="504" y="296" width="184" height="120" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+<rect x="512" y="304" width="74" height="16" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="549.0" y="315.5" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text>
+<text x="596.0" y="344" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Unit converter</text>
+<text x="596.0" y="362" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle">NestJS, decimal.js</text>
+<text x="596.0" y="384" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">Lists the units and</text>
+<text x="596.0" y="400" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">converts weights.</text>
+<rect x="504" y="428" width="184" height="120" rx="6" fill="#f5f5f5"/>
+<rect x="504" y="428" width="184" height="120" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+<rect x="512" y="436" width="74" height="16" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="549.0" y="447.5" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text>
+<text x="596.0" y="476" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Training day rules</text>
+<text x="596.0" y="494" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle">NestJS</text>
+<text x="596.0" y="516" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">Checks days and</text>
+<text x="596.0" y="532" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">unfinished periods.</text>
+<rect x="504" y="560" width="184" height="120" rx="6" fill="#f5f5f5"/>
+<rect x="504" y="560" width="184" height="120" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+<rect x="512" y="568" width="74" height="16" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="549.0" y="579.5" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text>
+<text x="596.0" y="608" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Exercise catalogue</text>
+<text x="596.0" y="626" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle">NestJS</text>
+<text x="596.0" y="648" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">Normalises names and</text>
+<text x="596.0" y="664" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">finds muscle groups.</text>
+<rect x="504" y="752" width="184" height="120" rx="6" fill="#f5f5f5"/>
+<rect x="504" y="752" width="184" height="120" rx="6" fill="rgba(79,93,117,0.10)" stroke="#7a8399" stroke-width="1"/>
+<rect x="512" y="760" width="74" height="16" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="549.0" y="771.5" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">COMPONENT</text>
+<text x="596.0" y="800" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Settings</text>
+<text x="596.0" y="818" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle">NestJS</text>
+<text x="596.0" y="840" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">Reads and checks all</text>
+<text x="596.0" y="856" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">settings once, at start.</text>
+<rect x="504" y="968" width="184" height="120" rx="6" fill="#f5f5f5"/>
+<rect x="504" y="968" width="184" height="120" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="512" y="976" width="116" height="16" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="570.0" y="987.5" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CONTAINER: FILE</text>
+<text x="596.0" y="1016" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Muscle group file</text>
+<text x="596.0" y="1034" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle">JSON</text>
+<text x="596.0" y="1056" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">Lists the muscle groups</text>
+<text x="596.0" y="1072" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">of each exercise.</text>
+<rect x="52" y="1124" width="940" height="104" rx="6" fill="#f5f5f5"/>
+<rect x="52" y="1124" width="940" height="104" rx="6" fill="rgba(45,49,66,0.05)" stroke="#4f5d75" stroke-width="1"/>
+<rect x="60" y="1132" width="143" height="16" rx="2" fill="none" stroke="#4f5d75" stroke-opacity="0.4" stroke-width="0.8"/>
+<text x="131.5" y="1143.5" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CONTAINER: DATABASE</text>
+<text x="522.0" y="1172" fill="#2d3142" font-size="16" font-weight="600" font-family="'Geist', sans-serif" text-anchor="middle">Database</text>
+<text x="522.0" y="1190" fill="#4f5d75" font-size="12" font-family="'Geist Mono', monospace" text-anchor="middle">PostgreSQL 18.6</text>
+<text x="522.0" y="1212" fill="#4f5d75" font-size="12" font-family="'Geist', sans-serif" text-anchor="middle">Keeps every entry and every set.</text>
+<line x1="40" y1="1260" x2="1000" y2="1260" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+<text x="40" y="1284" fill="#4f5d75" font-size="10" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+<g transform="translate(0,0)"><rect x="128" y="1272" width="20" height="16" rx="4" fill="rgba(45,49,66,0.03)" stroke="rgba(45,49,66,0.30)"/>
+<text x="156" y="1284" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Outside</text></g>
+<g transform="translate(99,0)"><rect x="128" y="1272" width="20" height="16" rx="4" fill="#ffffff" stroke="#2d3142"/>
+<text x="156" y="1284" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Component</text></g>
+<g transform="translate(211,0)"><rect x="128" y="1272" width="20" height="16" rx="4" fill="rgba(79,93,117,0.10)" stroke="#7a8399"/>
+<text x="156" y="1284" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Shared component</text></g>
+<g transform="translate(366,0)"><rect x="128" y="1272" width="20" height="16" rx="4" fill="rgba(45,49,66,0.05)" stroke="#4f5d75"/>
+<text x="156" y="1284" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Data</text></g>
+<rect x="575" y="1272" width="20" height="16" rx="4" fill="rgba(45,49,66,0.02)" stroke="#7a8399" stroke-dasharray="4,3"/><text x="603" y="1284" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Container boundary</text>
+<rect x="743" y="1272" width="20" height="16" rx="4" fill="rgba(45,49,66,0.02)" stroke="rgba(45,49,66,0.22)"/><text x="771" y="1284" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Module or group of modules</text>
+<g transform="translate(0,0)"><line x1="128" y1="1302" x2="156" y2="1302" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+<text x="164" y="1306" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Calls, reads or writes</text></g>
+<g transform="translate(200,0)"><line x1="128" y1="1302" x2="156" y2="1302" stroke="#2e5aa8" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<text x="164" y="1306" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">Sends a request to</text></g>
+<text x="128" y="1328" fill="#4f5d75" font-size="11" font-family="'Geist', sans-serif">An arrow between two frames: Workout history, Workout logging and Personal records each use all three components of the shared frame.</text>
+
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
