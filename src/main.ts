@@ -22,12 +22,19 @@ try {
   app.use(logRequest);
   app.useGlobalFilters(new ProblemFilter());
 
-  // Finishes the running requests, then closes the connections. The process then ends by itself.
+  const settings = app.get(Settings);
+  // Finishes the running requests, then closes the connections. The process then ends by itself,
+  // or at the limit if a caller never completes a request. The limit is one second longer than the
+  // longest write, which makes 9 seconds: Docker kills the process after 10.
+  const stopLimitMs = settings.connectionWaitMs + settings.writeAnswerWaitMs + 1000;
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {
-    process.once(signal, () => void app.close());
+    process.once(signal, () => {
+      setTimeout(() => process.exit(0), stopLimitMs).unref();
+      void app.close();
+    });
   }
 
-  await app.listen(app.get(Settings).port);
+  await app.listen(settings.port);
   const { port } = app.getHttpServer().address() as { port: number };
   Logger.log(`Listening on port ${port}`, 'Start');
 } catch (error) {

@@ -289,6 +289,20 @@ describe('SIGTERM', () => {
     expect(await stopped).toBe(0);
     expect(await countEntries(sent.userId)).toBe(1);
   });
+
+  it('does not wait for ever for a request that never arrives completely', async () => {
+    const server = await Server.start(database.url);
+    await server.sendHalf();
+    const slow = server.log(workout(4));
+    await writeIsRunning();
+    const stopped = timed(server.stop());
+    expect((await slow).status).toBe(201);
+    const { result, ms } = await stopped;
+    expect(result).toBe(0);
+    // A write may take 8 seconds, and Docker kills the process after 10.
+    expect(ms).toBeGreaterThan(8000);
+    expect(ms).toBeLessThan(9900);
+  });
 });
 
 describe('GET /health', () => {

@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
+import { connect } from 'node:net';
 
 export interface Answer {
   status: number;
@@ -72,6 +73,14 @@ export class Server {
   get(path: string, query: Record<string, string> = {}): Promise<Answer> {
     const search = new URLSearchParams(query).toString();
     return this.send(search === '' ? path : `${path}?${search}`);
+  }
+
+  /** Sends the first half of a request, and never the rest. */
+  async sendHalf(): Promise<void> {
+    const socket = connect(this.port, '127.0.0.1');
+    socket.on('error', () => undefined);
+    await once(socket, 'connect');
+    socket.write('POST /workout-entries HTTP/1.1\r\nHost: localhost\r\n');
   }
 
   log(workout: unknown, key?: string): Promise<Answer> {
