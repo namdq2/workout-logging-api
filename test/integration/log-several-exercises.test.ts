@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabase, type TestDatabase } from '../support/database.js';
-import { Server, type Answer } from '../support/server.js';
+import { Server, until, type Answer } from '../support/server.js';
 
 let database: TestDatabase;
 let server: Server;
@@ -237,4 +237,107 @@ describe('a key', () => {
     expect(otherBulk.body).toMatchObject({ entryIds: ids(singleFirst) });
     expect(await countEntries(userId)).toBe(2);
   });
+});
+
+describe('requests at the same time', () => {
+  it('are kept once if they are copies with one key', async () => {
+    const sent = workout();
+    const answers = await Promise.all(Array.from({ length: 10 }, () => logSeveral(sent, 'key')));
+    expect(answers.map(({ status }) => status).sort()).toEqual([
+      ...Array<number>(9).fill(200),
+      201,
+    ]);
+    expect(new Set(answers.map((answer) => ids(answer).join())).size).toBe(1);
+    expect(await countEntries(sent.userId)).toBe(3);
+  });
+
+  it('are all kept if they have the same exercises in opposite order', async () => {
+    const exercises = Array.from({ length: 10 }, (_, index) => ({
+      ...SQUAT,
+      exerciseName: `Lift ${index}`,
+    }));
+    const sent = workout(exercises);
+    const opposite = { ...sent, entries: [...exercises].reverse() };
+    for (let round = 0; round < 50; round += 1) {
+      const answers = await Promise.all([
+        logSeveral(sent, `${round} forward`),
+        logSeveral(opposite, `${round} backward`),
+      ]);
+      expect(answers.map(({ status }) => status)).toEqual([201, 201]);
+    }
+    expect(await countEntries(sent.userId)).toBe(50 * 2 * 10);
+  });
+
+  it('do not wait for each other in opposite order, also if one is slow', async () => {
+    // Its entries are inserted and not committed while it sleeps.
+    await database.pool.query(`
+      create function sleep_before_set() returns trigger language plpgsql as
+        $$ begin perform pg_sleep(2); return new; end $$;
+      create trigger sleep_before_set before insert on sets for each row
+        when (new.reps = 777) execute function sleep_before_set()`);
+    const sleeping = async () => {
+      const { rowCount } = await database.pool.query(
+        `select from pg_stat_activity where wait_event = 'PgSleep' and datname = current_database()`,
+      );
+      return rowCount === 1;
+    };
+    const sent = workout([SQUAT, { ...FACE_PULL, sets: [{ ...SET, reps: 777 }] }]);
+    const slow = logSeveral(sent, 'slow');
+    await until(sleeping);
+    const fast = await logSeveral({ ...sent, entries: [FACE_PULL, SQUAT] }, 'fast');
+    expect(fast.status).toBe(201);
+    expect(await sleeping()).toBe(true);
+    expect((await slow).status).toBe(201);
+    expect(await countEntries(sent.userId)).toBe(4);
+  });
+});
+
+describe('a database failure at the last exercise', () => {
+  it.each(['entries', 'sets'])('in %s stores nothing, and a resend saves all', async (table) => {
+    await database.pool.query(`
+      create function refuse_row() returns trigger language plpgsql as
+        $$ begin raise exception 'refused'; end $$;
+      create trigger refuse_row before insert on ${table} for each row
+        when (new.exercise = 'deadlift') execute function refuse_row()`);
+    const sent = workout();
+    const failed = await logSeveral(sent, 'key');
+    await database.pool.query('drop function refuse_row cascade');
+    expect(failed.status).toBe(500);
+    expect(await countEntries(sent.userId)).toBe(0);
+    const again = await logSeveral(sent, 'key');
+    expect(again.status).toBe(201);
+    expect(ids(again)).toHaveLength(3);
+    expect(await countEntries(sent.userId)).toBe(3);
+  });
+});
+
+it('the log holds nothing that a caller sent', async () => {
+  await database.pool.query(`
+    create function refuse_set() returns trigger language plpgsql as
+      $$ begin raise exception 'refused % % %', new.user_id, new.exercise, new.weight; end $$;
+    create trigger refuse_set before insert on sets for each row
+      when (new.reps = 666) execute function refuse_set()`);
+  const secret = (reps: number) => ({
+    userId: 'secret-client',
+    date: '2026-01-16',
+    entries: [
+      SQUAT,
+      { exerciseName: 'Secret Lift', sets: [{ reps, weight: 1234.567, unit: 'lb' }] },
+    ],
+  });
+  const statuses = [
+    await logSeveral(secret(5), 'secret-key'),
+    await logSeveral(secret(5), 'secret-key'),
+    await logSeveral(secret(6), 'secret-key'),
+    await logSeveral(secret(-1), 'secret-key'),
+    await logSeveral(secret(666), 'secret-key-2'),
+  ].map(({ status }) => status);
+  expect(statuses).toEqual([201, 200, 422, 400, 500]);
+
+  const last = `/${randomUUID()}`;
+  await server.get(last);
+  await until(() => server.output.includes(last));
+  expect(server.output).toContain('/workout-entries/bulk');
+  expect(server.output).not.toMatch(/secret/i);
+  expect(server.output).not.toMatch(/1234\.567|559\.99/);
 });
