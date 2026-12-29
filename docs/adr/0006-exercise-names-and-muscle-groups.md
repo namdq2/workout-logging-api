@@ -20,7 +20,7 @@ Option 1.
 
 - **Same exercise:** names are compared after four steps: Unicode NFC, lower case, no spaces at the ends, single spaces inside. A space is any Unicode whitespace, so a tab or a non-breaking space counts too. This was made clear on 2026-12-29, after a design review. The name as typed is kept and shown.
 - **NFC** makes the two ways to encode an accented letter equal. It extends rule 17, with the owner's approval.
-- **Search:** the history finds part of a name. `%` and `_` are ordinary characters. Records need the full name.
+- **Search:** the history finds part of a name. `%`, `_` and `\` are ordinary characters, and a test checks all three. Records need the full name.
 - **Muscle groups:** `config/muscle-groups.json` lists the groups of each exercise, one or more. It is mounted into the container and checked at start.
 - **No group:** the exercise appears in the history with `muscleGroups: []`, but not when filtering by group. A group that is not in the file gets 400 with the valid ones.
 
