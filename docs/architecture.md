@@ -309,7 +309,7 @@ The order is the one in [section 7](#7-deployment-view):
 
 ### 10.2 Quality Scenarios
 
-**Every scenario was checked, and Q5 is measured by `npm run test:perf`.** The slowest kind of request took 154 ms, and the others at most 50 ms (95th percentile). The [README](../README.md#speed) has all numbers. The goals come from [02-constraints.md](02-constraints.md#quality-goals).
+**Every scenario was checked, and Q5 is measured by `npm run test:perf`.** Q8 was tried with the base images already downloaded. The slowest kind of request took 154 ms, and the others at most 50 ms (95th percentile). The [README](../README.md#speed) has all numbers. The goals come from [02-constraints.md](02-constraints.md#quality-goals).
 
 | Id | What happens | What must be true |
 | --- | --- | --- |

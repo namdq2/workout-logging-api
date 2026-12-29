@@ -32,7 +32,7 @@ curl -s http://localhost:3000/workout-entries \
 curl -s 'http://localhost:3000/personal-records?userId=client-7&exerciseName=bench%20press'
 ```
 
-`docker compose stop` stops everything, and `docker compose down` also removes the containers. The data stays in a Docker volume. `docker compose down --volumes` deletes the data too.
+`docker compose stop` stops everything, and `docker compose down` also removes the containers. The data stays in a Docker volume, and `docker compose up --wait` starts again. `docker compose down --volumes` deletes the data too. If the API does not start, `docker compose logs api` says why.
 
 **Settings** have defaults, listed in [.env.example](.env.example). To use another port, run `PORT=3001 docker compose up --wait`.
 
@@ -55,8 +55,8 @@ The API is one NestJS application. Each part has one job, and the parts are join
 [docs/architecture.md](docs/architecture.md) has the full description, with a diagram of each flow. The decisions and their reasons are in [docs/adr](docs/adr).
 
 **Two changes that are easy to make:**
-- **A new unit, such as stone:** add one line to [src/units/units.ts](src/units/units.ts). Input checks, conversion and error messages use that list.
-- **A new muscle group:** change [config/muscle-groups.json](config/muscle-groups.json) and run `docker compose restart api`. The file is read at start, and a wrong file stops the start.
+- **A new unit, such as stone:** add one line to [src/units/units.ts](src/units/units.ts). Input checks, conversion and error messages use that list. Then run `docker compose up --build --wait`.
+- **A new muscle group:** change [config/muscle-groups.json](config/muscle-groups.json) and run `docker compose restart api`. The file is read at start, so wait a few seconds before the next request. If the file is wrong, the API does not start, and the logs say why.
 
 ## API
 
@@ -64,7 +64,7 @@ The API is one NestJS application. Each part has one job, and the parts are join
 | --- | --- |
 | `POST /workout-entries` | Logs one exercise |
 | `POST /workout-entries/bulk` | Logs up to 30 exercises. All are saved, or none. |
-| `GET /workout-entries` | Returns the history. Filters: `exerciseName` (a part is enough), `from`, `to`, `muscleGroup`. Also `unit`, `limit` and `cursor`. |
+| `GET /workout-entries` | Returns the history. Filters: `exerciseName` (a part is enough), `from`, `to`, `muscleGroup`. Also `unit` (`kg` or `lb`), `limit` and `cursor`. |
 | `GET /personal-records` | Returns the heaviest set, the highest volume and the best estimated 1RM, for all time or from `from` to `to` |
 | `GET /personal-records/comparison` | Returns the records of two periods: `from`, `to` and `compareFrom`, `compareTo` |
 | `GET /health` | Shows whether the API can use the database |
@@ -211,19 +211,25 @@ This version runs on one computer. For real clients, roughly in this order:
 
 ## Develop
 
-You need Node 22 and Docker.
+You need Node 22.12 or later, and Docker.
 
 | Command | What it does |
 | --- | --- |
 | `npm ci` | Installs the libraries |
 | `npm run build` and `npm run lint` | Compiles; checks types, code and format |
 | `npm run test:unit` | Tests conversions, comparisons, names, days, cursors and input checks |
-| `npm run test:integration` | Tests every endpoint through HTTP with a real PostgreSQL, which it starts by itself |
+| `npm run test:integration` | Tests every endpoint through HTTP with a real PostgreSQL, which it starts by itself. This takes about a minute. |
 | `npm run test:perf` | Runs the load test |
 | `npm run migration:generate` | Writes a migration after a change in `src/database/schema.ts` |
 
 One integration test creates 1,000 random histories and compares every record with a second, separate calculation. Others stop the database in the middle of a write, send the same workout 10 times at once, or run the server in three time zones.
 
-To run the API without Docker, you need your own PostgreSQL 18. Set `DATABASE_URL`, then run `npm run build`, `npm run migrate` and `npm start`.
+**Without Docker,** you need your own PostgreSQL 18. Stop the copy in Docker first, or set another `PORT`. `npm start` does not read `.env`, so set the address in the shell:
+
+```bash
+export DATABASE_URL=postgres://workout:workout@localhost:5432/workout
+```
+
+Then run `npm run build`, `npm run migrate` and `npm start`. Started this way, the API also answers other computers in the network. There is no login, so use it only in a network you trust.
 
 [AI_WORKFLOW.md](AI_WORKFLOW.md) describes how I used AI.
