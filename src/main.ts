@@ -25,7 +25,7 @@ try {
   const settings = app.get(Settings);
   // Finishes the running requests, then closes the connections. The process then ends by itself,
   // or at the limit if a caller never completes a request. The limit is one second longer than the
-  // longest write, which makes 9 seconds: Docker kills the process after 10.
+  // longest write, which makes 9 seconds. Docker Compose waits 15.
   const stopLimitMs = settings.connectionWaitMs + settings.writeAnswerWaitMs + 1000;
   let stopping = false;
   for (const signal of ['SIGTERM', 'SIGINT'] as const) {
