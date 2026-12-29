@@ -42,7 +42,8 @@ async function run(): Promise<void> {
     }
     printResults(results);
 
-    console.log('\nWrites while reads are stuck\n');
+    console.log('\nWrites while reads are stuck. At most 10 reads hold a connection at a time.');
+    console.log('The others wait for one, and the writes wait behind them.\n');
     // The read limit was chosen for 10 stuck reads (ADR 0003). With 30, writes wait behind reads.
     for (const reads of [10, 30]) await writeDuringStuckReads(apiUrl, databaseUrl, reads);
 

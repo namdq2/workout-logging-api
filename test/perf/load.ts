@@ -77,7 +77,10 @@ function percentile(values: number[], percent: number): number {
 }
 
 export function printResults(results: Result[]): void {
-  console.log(`\n${MEASURED_REQUESTS} requests for each line, ${AT_A_TIME} at a time\n`);
+  console.log(`\n${MEASURED_REQUESTS} requests for each line, ${AT_A_TIME} at a time.`);
+  console.log(
+    `Each line repeats the same request after ${WARM_UP_REQUESTS} to warm up. The API has no cache.\n`,
+  );
   console.log(`${'Request'.padEnd(48)}${'p50'.padStart(9)}${'p95'.padStart(9)}  errors`);
   for (const { name, p50, p95, errors, firstError } of results) {
     const times = [p50, p95].map((ms) => `${ms.toFixed(1)} ms`.padStart(9)).join('');
