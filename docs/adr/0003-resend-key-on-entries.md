@@ -20,7 +20,7 @@ Option 1. The key is optional.
 
 - **Key:** the `Idempotency-Key` header, 1 to 100 characters, compared exactly as sent. An empty or longer key gets 400. It belongs to one client, so two clients may use the same key. It never expires.
 - **Stored:** each entry has the key, or nothing, and its position in the request. Client, key and position are unique together. Entries without a key never conflict.
-- **A request is accepted or refused as a whole.** If any part is invalid, nothing is stored and all errors are returned together. This settles that part of decision 4.
+- **A request is accepted or refused as a whole.** If any part is invalid, nothing is stored and all errors are returned together, within the limits of [ADR 0004](0004-invalid-input-is-refused.md). This settles that part of decision 4.
 
 **One write**
 1. Validate. If anything is wrong, answer 400. The key stays unused, so the corrected request may use it.
@@ -34,11 +34,15 @@ Option 1. The key is optional.
 | Resend with the same content | 200 and the same entries, with the same ids |
 | Same key, different content | 422. The message says the key was already used for a workout with other content, that nothing was changed, and that a new key adds another workout and does not correct the first. It lists the stored entry ids. |
 | The first copy is still running, or no connection is free | 503 with `Retry-After: 1`: "Not confirmed. Send again with the same key." |
-| The first copy itself goes over the 5 s limit below, or the connection to the database is lost | The same 503. It is not confirmed whether the workout was saved, because the connection may be lost during the commit. |
+| The first copy itself goes over the 5 s limit below, or the database cannot be reached | The same 503. It is not confirmed whether the workout was saved, because the connection may be lost during the commit. |
 | A write without a key meets one of these limits | 503 with `Retry-After: 1`: "Not confirmed. Check the history before sending again." |
-| A read finds no free connection, or loses its connection | 503 with `Retry-After: 1`: "The server is busy. Try again." |
+| A write fails unexpectedly | 500. It is also not confirmed, so the caller does the same as after a 503. |
+| A read finds no free connection, or the database cannot be reached | 503 with `Retry-After: 1`: "The server is busy. Try again." |
+| A read goes over its limit below | 503 without `Retry-After`: "The read took too long." The same read would probably be slow again, and more copies of it would only add load. |
 
-The last three rows were added on 2026-12-29, when the API contract was written. The first version covered only a resend. The lost connection was added later the same day, when the architecture was reviewed.
+**The database cannot be reached** when a connection cannot be opened, is lost, or gets no answer. A failure in one request must never stop the API.
+
+The last five rows were added on 2026-12-29, when the API contract was written. The first version covered only a resend. The lost connection was added later the same day, when the architecture was reviewed. The limit for reads, the 500, and the database that does not answer, came from a design review on the same day.
 
 **Time limits**
 
@@ -47,6 +51,10 @@ The last three rows were added on 2026-12-29, when the API contract was written.
 | Waiting for the first copy (`lock_timeout`) | 1 s | A write normally takes a few milliseconds |
 | Whole transaction (`transaction_timeout`) | 5 s | A copy that hangs cannot hold the key longer |
 | Waiting for a free connection, pool of 10 | 2 s | Fail clearly instead of queueing without end |
+| One read (`statement_timeout`) | Shorter than the write limit | Ten slow reads would hold all 10 connections, and every write would get 503. A stopped read loses nothing. |
+| The API's own wait for an answer | Slightly longer than the database limits | A database that hangs cannot apply its own limits. The API closes that connection and does not use it again. |
+
+The last two numbers are settings. They are chosen in slice 1 and checked by the load test, which also shows whether reads and writes need separate pools.
 
 A waiting copy holds a connection, so the 1 s limit also protects the pool. Each write uses one connection only. If it needed a second one, waiting copies could block the copy they wait for.
 
@@ -72,7 +80,7 @@ PostgreSQL 18.6, 3 exercises of 4 sets per request, a pool of 10. No HTTP. The t
 | First copy takes 3 s, nine copies wait | All nine get the time limit after 1 s. 100 other writes are all kept, the slowest in 1.1 s |
 | 100 different requests at once | All 100 kept, in 68 ms |
 
-**Why a separate statement:** a PostgreSQL statement sees only data committed before it started. A copy that claims the key and reads the entries in one statement started before the first copy committed. In the trial it found 0 rows. A second statement sees them.
+**Why a separate statement:** a PostgreSQL statement sees only data committed before it started. A copy that claims the key and reads the entries in one statement started before the first copy committed. In the trial it found 0 rows. A second statement sees them. This needs the isolation level READ COMMITTED, the PostgreSQL default. At REPEATABLE READ, the insert of a waiting copy fails with an error instead.
 
 ## Consequences
 

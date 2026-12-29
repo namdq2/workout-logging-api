@@ -28,10 +28,12 @@ Option 1.
 
 Weight details are left to decision 5, and how an exercise is identified to decision 6.
 
-**The copied columns cannot drift.** A foreign key from `sets` covers entry `id`, client, exercise and training day together, and all four are NOT NULL. We tested it on PostgreSQL 18.6:
+**The copied columns cannot drift.** A foreign key from `sets` covers entry `id`, client, exercise and training day together, and all four are NOT NULL. `entries` needs a unique constraint on the same four columns for this. We tested it on PostgreSQL 18.6:
 - a set that differs from its entry, or has no day, is refused
 - changing the day on the set only, or on the entry only, is refused
 - if editing is allowed later, the key gets `ON UPDATE CASCADE`. Changing the entry then changed its sets in the same statement.
+
+**The database also refuses wrong values.** The kg must be 0 to 5,000 and the reps 0 to 10,000. This also stops `NaN`, which PostgreSQL sorts above every number, so it would hold a record for good. The input checks of [ADR 0004](0004-invalid-input-is-refused.md) come first, and this protects against a mistake in them. Added on 2026-12-29, after a design review.
 
 ## Reason
 
@@ -70,10 +72,18 @@ The owner's reason:
 3. **The phase 6 load test includes two months of very light training**, the slowest case.
 4. **The version is fixed at `postgres:18.6-alpine`**, in Docker and in tests. PostgreSQL 18 [added skip scans](https://www.postgresql.org/docs/18/release-18.html), which these queries use. Before a major upgrade, measure again. Text keys use the `C` collation, so a change of operating system cannot reorder them.
 
-## Moving to option 2
+## No cache
+
+Added on 2026-12-29, after a design review.
+- **It is not needed.** Without one, the slowest case above took 92 ms and the others at most 15 ms.
+- **It could be correct.** Entries are never edited or deleted, so the number of entries of a client and exercise could be part of the cache key. A cache without such a check could return an old record.
+- **When to look again:** real traffic repeats the same slow reads between two writes.
+
+## If record reads are too slow
 
 **When:** record reads through HTTP go over 200 ms, and the plans have been checked first.
-**How:** (1) add the best values and set numbers to `entries`; (2) fill them for new entries in the same transaction; (3) fill old entries from their sets; (4) run both methods on the goal 1 histories and require 0 differences; (5) switch reads, then remove the old indexes. The API does not change and no data is lost.
+**First, choose the index by the size of the period.** A short period is read through the training day index, and a long one through the record indexes. This stores nothing new, so it is easy to undo. In the design review, the day index took 30 ms for two light months, against 105 ms for the current query. It is slow for long periods, as measured above. Both ways must pass the goal 1 check with 0 differences.
+**Then, if that is not enough, move to option 2.** How: (1) add the best values and set numbers to `entries`; (2) fill them for new entries in the same transaction; (3) fill old entries from their sets; (4) run both methods on the goal 1 histories and require 0 differences; (5) switch reads, then remove the old indexes. The API does not change and no data is lost.
 **Price:** the winner is then partly chosen when writing, so a mistake there is stored. Editing must recalculate the entry.
 
 ## Why not MongoDB
@@ -83,6 +93,7 @@ The owner's reason:
 
 ## Other consequences
 
+- In the design review, two light months took 946 ms for one client with 500,000 entries (95th percentile, 10 at a time, no HTTP). This is ten times the size in goal 3.
 - The four indexes on `sets` take about three times the space of the table.
 - If two equal sets are logged at the same moment, the lower `id` may be saved second and become the source set. The value and date do not change.
 - The training day must be read as text. Some drivers turn it into a local time, which can move it by a day.

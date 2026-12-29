@@ -60,8 +60,6 @@ This document follows the [arc42](https://arc42.org/overview) template and uses 
 
 ![C4 level 1: the coach and the client use a calling app, which sends requests to the Workout Logging API](diagrams/c4-level-1-context.png)
 
-The diagram shows who uses the system and what is outside our scope.
-
 | Element | What it does | Why it is there |
 | --- | --- | --- |
 | Coach | The coach reads the history and the records, and decides the next training weight. | [BRIEF] "allows coaches to track client workout metrics over time". [ASSUMPTION] The coach uses records for this decision, and may also log workouts. |
@@ -79,10 +77,7 @@ The diagram shows who uses the system and what is outside our scope.
 
 **There is one way in: HTTP.** The API calls no other system.
 
-| Channel | Used for |
-| --- | --- |
-| HTTP requests | Logging workouts sends JSON, with the key in the `Idempotency-Key` header. Reading puts its values in the URL. |
-| HTTP answers | JSON results, and errors in one format ([ADR 0004](adr/0004-invalid-input-is-refused.md)). |
+Logging sends JSON, with the key in the `Idempotency-Key` header. Reading puts its values in the URL. Results are JSON, and errors have one format ([ADR 0004](adr/0004-invalid-input-is-refused.md)).
 
 ## 4. Solution Strategy
 
@@ -141,7 +136,7 @@ Only these calls are allowed between modules:
 - `workouts` calls `config` for the limits of 30 exercises in a request and 30 sets in an exercise.
 - `exercises` and `database` call `config`. Shared modules make no other calls to each other.
 
-The start-up code sets the body size limit from `config`. It also uses `requests` for the logs, unknown paths and unexpected failures.
+The start-up code sets the body size limit from `config`. It also uses `requests` for the logs, unknown paths and unexpected failures, and `database` for `GET /health`.
 
 ## 6. Runtime View
 
@@ -151,8 +146,6 @@ The start-up code sets the body size limit from `config`. It also uses `requests
 
 ![Flow 1: the workout is checked, and the first insert shows whether it is new or a resend](diagrams/flow-1-log-a-workout.png)
 
-The diagram shows that the first insert decides whether a workout is new or a resend.
-
 | Step | What happens | What the caller sees if it fails |
 | --- | --- | --- |
 | 1. Send the workout | The app sends one or more exercises. It may add a key in the `Idempotency-Key` header. | If no answer arrives, a resend with the same key is safe. Without a key, the caller checks the history first. |
@@ -161,13 +154,13 @@ The diagram shows that the first insert decides whether a workout is new or a re
 | 4. Normalise names, find muscle groups | The normalised name decides which exercise the sets belong to. The answer shows the muscle groups. | The error is added to the 400. |
 | 5. Check the units and convert to kg | The exact kg is kept next to the original weight. | The error is added to the 400. |
 | 6. Answer 400 | The answer lists every error. If one of three exercises is wrong, none of the three is stored. | The corrected request may use the same key. |
-| 7. Insert the first entry, unless the key is taken | The database accepts one first entry for each client and key. A copy waits here while another copy is running. | The caller gets 503 after 1 second behind another copy, or after 2 seconds without a free connection. |
+| 7. Insert the first entry, unless the key is taken | The database accepts one first entry for each client and key. A copy waits here while another copy is running. | The caller gets 503 after 1 second behind another copy, or after 2 seconds without a free connection. It gets 503 at once if no connection can be opened. |
 | 8. Insert the sets and the other entries, then commit | The whole workout becomes visible at once. | The caller gets 503 or 500. It sends again with the same key, or checks the history first if it sent no key. |
 | 9. Answer 201 | The caller gets the saved entries with their ids. | If this answer is lost, a resend gets 200. |
 | 10. Read the stored entries, to compare | A second statement on the same connection reads the entries. | The caller gets 503 or 500, and may send again with the same key. |
 | 11. Same: answer 200 | The caller gets the stored entries. | A resend gets 200 again. |
 | 12. Other: answer 422 | The content differs, for example 105 kg instead of 100 kg. The stored 100 kg does not change. | A resend gets 422 again. A new key adds a second workout, and corrects nothing. |
-| 13. Answer 503 | It is not confirmed whether the workout was saved. The server is busy, the write took over 5 seconds, or the connection was lost. | The caller waits 1 second. Then it sends again with the same key, or checks the history first if it sent no key. |
+| 13. Answer 503 | It is not confirmed whether the workout was saved. The server is busy, the write took over 5 seconds, or the database cannot be reached. | The caller waits 1 second. Then it sends again with the same key, or checks the history first if it sent no key. |
 
 **Several requests at the same moment** ([ADR 0003](adr/0003-resend-key-on-entries.md)):
 - Different workouts only add rows, so all of them are kept.
@@ -179,22 +172,20 @@ The diagram shows that the first insert decides whether a workout is new or a re
 
 ![Flow 2: the filters and the cursor are checked, and one page is read](diagrams/flow-2-read-history.png)
 
-The diagram shows that everything is checked before the database is used.
-
 | Step | What happens | What the caller sees if it fails |
 | --- | --- | --- |
-| 1. Ask for the history | The app sends the client. It may add filters, a unit, a page size and a cursor. | The app may ask again. |
+| 1. Ask for the history | The app sends the client, and any filters or cursor. | The app may ask again. |
 | 2. Pass the filters on | Workout history gets the unchecked filters, and runs every check. | This step has no expected failure. |
-| 3. Check the days | The first and last day may be sent alone or together. The last day may not come before the first. | The error is added to the 400. |
+| 3. Check the days | The last day may not come before the first. | The error is added to the 400. |
 | 4. Normalise the name, check the group | Part of a name is enough. The muscle group must be in the file. | The error is added to the 400, with the valid groups. |
 | 5. Check the unit | The unit only changes how weights are shown. | The error is added to the 400. |
-| 6. Check the cursor | The cursor must belong to the same client and filters. | The error is added to the 400. The app starts again from the first page. |
+| 6. Check the cursor | The cursor must belong to the same client and filters. | The error is added to the 400. |
 | 7. Answer 400 | The answer lists every error in the request. | The caller corrects the request. |
 | 8. Read one page of entries and their sets | The page starts after the last entry read. | The caller gets 500 if something unexpected fails. |
 | 9. Convert and round the weights | Each set also keeps its original weight and unit. | This step has no expected failure. |
 | 10. Find the muscle groups | They come from the file, not from a table. An exercise without a group gets an empty list. | This step has no expected failure. |
 | 11. Answer 200 | The caller gets the entries and `nextCursor`, which is null on the last page. If nothing matches, there is a message. | The app may ask again. |
-| 12. Answer 503 | No connection was free within 2 seconds, or the connection was lost. | The app may ask again after 1 second. |
+| 12. Answer 503 | No connection was free within 2 seconds, the read took too long, or the database cannot be reached. | The app may ask again after 1 second, unless the read took too long. |
 
 ### 6.3 Flow 3: compare the records of two periods
 
@@ -204,7 +195,7 @@ The diagram shows that one statement finds all records. A request for one period
 
 | Step | What happens | What the caller sees if it fails |
 | --- | --- | --- |
-| 1. Ask for two periods | The app sends the client, the exercise name, and the first and last day of each period. | The app may ask again. |
+| 1. Ask for two periods | The app sends the client, the exercise and both periods. | The app may ask again. |
 | 2. Pass the request on | Personal records gets the unchecked request, and runs every check. | This step has no expected failure. |
 | 3. Check both periods | Every day is needed, and no period may end before it starts. | The error is added to the 400. |
 | 4. Normalise the exercise name | The name is compared in the same form as the stored names. | The error is added to the 400. |
@@ -214,26 +205,28 @@ The diagram shows that one statement finds all records. A request for one period
 | 8. Convert and round the values | Rounding comes after the winner is chosen, so it never changes the winner. | This step has no expected failure. |
 | 9. Find unfinished periods | A period is `unfinished` until its last day has ended everywhere on Earth. | This is not a failure. |
 | 10. Answer 200 | The caller gets both periods with their dates, records and source sets. A period without records gets `records: null` and a message. | The app may ask again. |
-| 11. Answer 503 | No connection was free within 2 seconds, or the connection was lost. | The app may ask again after 1 second. |
+| 11. Answer 503 | No connection was free within 2 seconds, the read took too long, or the database cannot be reached. | The app may ask again after 1 second, unless the read took too long. |
 
-### 6.4 Start-up
+### 6.4 Start-up and shutdown
 
-[Section 7](#7-deployment-view) shows this order in a diagram:
+The order is the one in [section 7](#7-deployment-view):
 1. The database starts, and Docker checks that it accepts connections.
 2. The migration service updates the tables, then stops.
-3. The API service reads its settings and the muscle group file. If one is wrong, it does not start.
+3. The API service reads its settings and the muscle group file. If one is wrong, it does not start. If the database cannot be reached, it still starts, answers 503, and recovers when the database does.
+
+`GET /health` answers 200 when the API can use the database, and 503 when it cannot. To stop, the API takes no new requests, finishes the running ones, and then closes its connections.
 
 ## 7. Deployment View
 
 ### 7.1 Infrastructure Level 1
 
-**`docker compose up` starts everything on one computer, and only the API can be reached from outside.** This is the only environment. The brief does not ask for a production one.
+**`docker compose up` starts everything on one computer, and only that computer can reach the API.** This is the only environment. The brief does not ask for a production one.
 
 ![Deployment diagram: Docker Compose runs the API, the migration and the database on one computer](diagrams/deployment-docker-compose.png)
 
 | Element | Where it runs | Why it is there |
 | --- | --- | --- |
-| Calling app | It runs outside Docker, and calls port 3000. | A setting can change the port. [DECIDED] |
+| Calling app | It runs on the same computer outside Docker, and calls port 3000. | There is no login, so the port is closed to other computers. A setting can change its number. [DECIDED] |
 | API service | It runs in its own Docker container, with 10 database connections. | It starts only if the migration service succeeded. |
 | Migration service | It runs in its own Docker container, from the same image as the API. | It needs only the database settings. It waits until the database accepts connections. [DECIDED] |
 | Database | It runs in a Docker container from `postgres:18.6-alpine`. | Its port is closed to the computer, so only the other two containers reach it. [DECIDED] |
@@ -254,12 +247,13 @@ The diagram shows that one statement finds all records. A request for one period
 | `sets` | One set of an entry | Entry id and set number, reps, weight and unit as entered, exact kg |
 
 - `sets` repeats the client, exercise and training day, because an index covers only one table. A foreign key makes sure they match the entry.
-- `sets` has one index for periods, and one for each of the three record types. `entries` has one for history pages.
+- `sets` has one index for periods, and one for each of the three record types. `entries` has one for history pages, and a unique constraint that the foreign key needs.
+- The database refuses a weight outside 0 to 5,000 kg, reps outside 0 to 10,000, and `NaN`. This limits the harm of a mistake in the input checks.
 - Client, key and position are unique together, so the database itself refuses a second copy.
 
 ### 8.2 Input checks and errors
 
-**A request with any error is refused as a whole, and the answer lists every error at once.** All errors have the format of RFC 9457. Unknown fields are errors too, so a misspelled filter is noticed ([ADR 0004](adr/0004-invalid-input-is-refused.md)).
+**A request with any error is refused as a whole, and the answer lists every error at once, up to 100.** All errors have the format of RFC 9457. Unknown fields are errors too, so a misspelled filter is noticed ([ADR 0004](adr/0004-invalid-input-is-refused.md)).
 
 ### 8.3 Days and time zones
 
@@ -273,15 +267,15 @@ The diagram shows that one statement finds all records. A request for one period
 
 ### 8.5 Transactions and time limits
 
-**Each write uses one transaction on one connection.** It waits at most 1 second for another copy, 2 seconds for a free connection, and 5 seconds in total for the transaction. After that the caller gets 503 ([ADR 0003](adr/0003-resend-key-on-entries.md)).
+**Each write uses one transaction on one connection.** It waits at most 1 second for another copy, 2 seconds for a free connection, and 5 seconds in total for the transaction. After that the caller gets 503. A read has its own shorter limit, so slow reads cannot hold every connection for long. If the database stops answering, the API stops waiting and closes that connection. A failure in one request never stops the API ([ADR 0003](adr/0003-resend-key-on-entries.md)).
 
 ### 8.6 Logging
 
-**The `requests` module writes one JSON line for each request, with the logger built into NestJS and no extra library.** The line holds a request id, the method, the path without its query, the status and the duration. An unexpected error also logs its stack trace with the same request id. The logs must never contain the workout, the `userId` or the key, and [section 11](#11-risks-and-technical-debt) names a risk for this. [DECIDED] The owner's reason: "This is enough to trace an error without copying client data into the logs."
+**The `requests` module writes one JSON line for each request, with the logger built into NestJS and no extra library.** The line holds a request id, the method, the path without its query, the status and the duration. A 503 also logs its cause, such as no free connection. An unexpected error also logs its stack trace with the same request id. The logs must never contain the workout, the `userId` or the key, and [section 11](#11-risks-and-technical-debt) names a risk for this. [DECIDED] The owner's reason: "This is enough to trace an error without copying client data into the logs."
 
 ### 8.7 Configuration
 
-**Settings are read and checked once, at start.** They include the database connection, the port, the size limits and the muscle group file. To change a muscle group, edit the file and restart.
+**Settings are read and checked once, at start.** They include the database connection, the port, the size limits and the muscle group file. To change a muscle group, edit the file and restart. The database password comes from an environment variable, and it is never committed or printed.
 
 ## 9. Architecture Decisions
 
@@ -307,7 +301,7 @@ The diagram shows that one statement finds all records. A request for one period
 | Quality | Requirement | Scenario |
 | --- | --- | --- |
 | Functional suitability | Records are right (goal 1). | Q1, Q2 |
-| Reliability | No set is lost or stored twice (goal 2). | Q3, Q4 |
+| Reliability | No set is lost or stored twice (goal 2), also when the database fails. | Q3, Q4, Q9 |
 | Performance efficiency | A long history stays fast (goal 3). | Q5 |
 | Security | No invalid set is stored. | Q6 |
 | Maintainability | New units and muscle groups are cheap to add. | Q7 |
@@ -323,10 +317,11 @@ The diagram shows that one statement finds all records. A request for one period
 | Q2 | The server runs in another time zone. | The records are the same. |
 | Q3 | 100 entries for one client and exercise arrive at the same time. | Exactly 100 are kept. |
 | Q4 | One entry is sent 10 times with the same key, sometimes at the same moment. | Exactly 1 is kept. |
-| Q5 | One client has 50,000 entries of 4 sets, half for one exercise. 10 requests run at a time on the owner's machine with Docker Compose. | 95% finish within 200 ms, for logging, history and records. |
+| Q5 | One client has 50,000 entries of 4 sets, half for one exercise. 10 requests run at a time on the owner's machine with Docker Compose. | 95% finish within 200 ms, measured separately for logging, history, records and comparison. Two months of very light weights are included. |
 | Q6 | A request has any of the errors named in the brief, or no unit. | It is refused in the one error format, and nothing is stored. |
 | Q7 | The unit stone is added, or a muscle group changes. | Stone changes at most 1 code file and no record logic. A muscle group changes no code. |
 | Q8 | Someone starts from a fresh clone. | A request succeeds after at most 3 commands and 10 minutes. |
+| Q9 | The database stops or hangs while requests run. | The caller gets 503. The API recovers when the database does. A resend with the same key is kept once. |
 
 ## 11. Risks and Technical Debt
 
@@ -334,32 +329,32 @@ The diagram shows that one statement finds all records. A request for one period
 
 | Risk | Effect | What reduces it |
 | --- | --- | --- |
-| A typing mistake such as 100 lb entered as 100 kg cannot be detected. | The misleading record stays. | Each record shows its source set, so a coach can notice it ([01-business.md](01-business.md#known-limits)). |
+| 100 lb entered as 100 kg cannot be detected. | The misleading record stays. | Each record shows its source set, so a coach can notice it ([01-business.md](01-business.md#known-limits)). |
 | A wrong but valid day cannot be detected. | The set counts in the wrong period. | A timestamp is refused, with a message that explains the day to send ([ADR 0001](adr/0001-date-is-the-training-day.md)). |
-| Two names for one exercise, or a typing mistake in a name, make two exercises. | The records are split, and each may miss the real best. | Case, spaces and accent encoding are ignored ([ADR 0006](adr/0006-exercise-names-and-muscle-groups.md)). |
-| There is no login. | Anyone who can reach the API can add false sets for a client. | Nothing in this version. The brief asks for no login. |
+| Two spellings of one name make two exercises. | The records are split, and each may miss the real best. | Case, spaces and accent encoding are ignored ([ADR 0006](adr/0006-exercise-names-and-muscle-groups.md)). |
+| There is no login. | Anyone who can reach the API can read and add data for any client. | Only the computer that runs the project can reach it. The brief asks for no login. |
 | All data is on one computer, and there is no backup. | If the volume is lost, every workout is lost. | Nothing in this version. |
-| A request sent twice without a key is stored twice. | The history shows it twice. Records stay right, because an equal set does not beat the first. | The README will recommend a key ([ADR 0003](adr/0003-resend-key-on-entries.md)). |
+| A request sent twice without a key is stored twice. | The history shows it twice, but records stay right. | The README will recommend a key ([ADR 0003](adr/0003-resend-key-on-entries.md)). |
 | A database error may contain the values of the query. | The workout and the `userId` could reach the logs. | The values must be removed before logging, and a test must check it. |
-| A late entry can belong to a history page that was already read. | It appears only after a reload. | Existing entries are never repeated or skipped ([ADR 0007](adr/0007-history-pages-use-a-cursor.md)). |
+| A late entry can belong to a page already read. | It appears only after a reload. | Existing entries are never repeated or skipped ([ADR 0007](adr/0007-history-pages-use-a-cursor.md)). |
 
 | Technical debt | Effect | When to pay it |
 | --- | --- | --- |
 | Speed was measured without HTTP or application code. | Two months of very light weights took 92 ms, and 111 ms in a harder case. The real numbers are unknown. | The load test replaces these numbers ([ADR 0002](adr/0002-postgresql-records-computed-on-read.md)). |
-| The largest allowed request took 219 to 351 ms to save. | This is over 200 ms, but goal 3 is measured with entries of 4 sets. | Lower the size limits if it matters ([ADR 0004](adr/0004-invalid-input-is-refused.md)). |
-| Drizzle has not reached version 1.0. | An upgrade changes the setup call and the migration folders. | Versions are exact, so the upgrade happens only on purpose ([ADR 0008](adr/0008-nestjs-and-drizzle.md)). |
-| Changing a muscle group needs a restart. | A coach cannot do it, and two servers may differ. | Move the groups to a table if coaches must edit them ([ADR 0006](adr/0006-exercise-names-and-muscle-groups.md)). |
+| Reads and writes share 10 connections, and the read limit is not measured. | Many slow reads could make writes wait, and get 503. | The load test sends writes during 30 stuck reads ([ADR 0003](adr/0003-resend-key-on-entries.md)). |
+| 500,000 entries for one client were too slow. | Two very light months took 946 ms. | Choose the index by the size of the period first ([ADR 0002](adr/0002-postgresql-records-computed-on-read.md)). |
+| The largest allowed request took 219 to 351 ms to save. | This is over 200 ms, but goal 3 is measured with entries of 4 sets. | Lower the limits if it matters ([ADR 0004](adr/0004-invalid-input-is-refused.md)). |
+| Drizzle has not reached version 1.0. | An upgrade changes the setup call and the migration folders. | Exact versions make it a choice ([ADR 0008](adr/0008-nestjs-and-drizzle.md)). |
+| Changing a muscle group needs a restart. | A coach cannot do it, and two servers may differ. | Use a table if coaches must edit them ([ADR 0006](adr/0006-exercise-names-and-muscle-groups.md)). |
 
 ## 12. Glossary
 
 | Term | Meaning |
 | --- | --- |
 | Cursor | A mark of the last entry read. The next page starts after it. |
-| Entry | The sets of one exercise, by one client (`userId`), on one day. A **workout** is one or more entries sent in one request. |
-| Estimated one-repetition maximum | The result of weight × (1 + reps/30). Nobody lifted it. |
-| Key | A value the app creates for one workout and sends in the `Idempotency-Key` header. It marks a resend, which is the same workout sent again. |
+| Entry | The sets of one exercise, by one client, on one day. A **workout** is the entries of one request. |
+| Estimated 1RM | The estimated one-repetition maximum: the result of weight × (1 + reps/30). Nobody lifted it. |
+| Key | A value the app creates for one workout. It marks a resend, which is the same workout sent again. |
 | Normalised name | The exercise name in lower case, with no extra spaces and one encoding for accents. |
-| Period | A first day and a last day, both included. |
-| Record | The best set of one client and exercise in a period, or in the whole history. Its **source set** is the real set behind it. |
+| Record | The best set of one client and exercise in a period, or in all of the history. Its **source set** is the real set behind it. |
 | Transaction | A group of changes that the database saves together or not at all. |
-| Volume (training) | Reps × weight of one set. |

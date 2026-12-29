@@ -1,14 +1,14 @@
 # API
 
-The API has five endpoints: two log workouts, one lists the history and two return records.
+`GET /health` needs no `userId`. It returns 200 when the API can use the database, and 503 when it cannot.
 
 ## Rules for every endpoint
 
-- The caller sends `userId` in the body when logging, and in the query when reading. Every successful answer repeats it. A `userId` that is missing, repeated or not text gets 400.
-- `userId` and `exerciseName` have 1 to 100 characters, and no NUL character.
+- The caller sends `userId` in the body when logging, and in the query when reading. Every successful answer repeats it. A `userId` that is missing or not text gets 400, and so does any URL parameter sent twice.
+- `userId` and `exerciseName` have 1 to 100 characters, and no NUL character or broken Unicode. A name with only spaces, of any kind, gets 400.
 - Values in a URL must be percent-encoded. An unencoded `+` is read as a space, so `a+b` must be sent as `a%2Bb`.
-- Every date is a day written `YYYY-MM-DD`. It is the day the client trained, where the client was ([ADR 0001](adr/0001-date-is-the-training-day.md)).
-- Units are `kg` and `lb`. Answers use kg unless a read asks for another `unit`. Every set also shows its original weight and unit. Converted weights and calculated values are rounded to 2 decimals for display only ([ADR 0005](adr/0005-exact-decimal-weights.md)).
+- Every date is a day written `YYYY-MM-DD`. It is the day the client trained, where the client was ([ADR 0001](adr/0001-date-is-the-training-day.md)). A day before 1900-01-01 gets 400.
+- Units are `kg` and `lb`. Answers use kg unless a read asks for another `unit`. Every set also shows its original weight and unit. Converted weights and calculated values are rounded to 2 decimals for display only, and a half goes up ([ADR 0005](adr/0005-exact-decimal-weights.md)).
 
 ## Log one exercise: `POST /workout-entries`
 
@@ -16,7 +16,7 @@ The `Idempotency-Key` header is optional and has 1 to 100 characters. A resend w
 
 | Field | Rule |
 | --- | --- |
-| `date` | A day in the future is refused. A day stops being in the future once it has started somewhere on Earth. A day before 1900-01-01 is also refused. |
+| `date` | A day in the future is refused. A day stops being in the future once it has started somewhere on Earth. |
 | `sets` | It has 1 to 30 sets, and each needs `reps`, `weight` and `unit`. |
 | `reps`, `weight` | `reps` is a whole number from 0 to 10,000. `weight` has at most 3 decimals, and it is 0 to 5,000 kg after conversion. |
 
@@ -38,13 +38,13 @@ Idempotency-Key: 5f0c7f5e-2f0b-4f0e-9d4e-0a6c1c3f8b21
 | --- | --- |
 | 201 | The workout was saved now. |
 | 200 | The same key and content were already saved. The same entries are returned. |
-| 400, 413 | The input is invalid, or the body is over 100 KB. Nothing was stored. |
+| 400, 413, 415 | The input is invalid, the body is over 100 KB, or it is not sent as JSON. Nothing was stored. |
 | 422 | The key was already used for other content. Nothing was changed, and `entryIds` lists the stored entries. |
 | 503 | The write is not confirmed. See [Errors](#errors). |
 
 ## Log several exercises: `POST /workout-entries/bulk`
 
-`entries` holds 1 to 30 exercises for one client and one day. Everything else is the same as above. If one exercise is invalid, none is stored.
+`entries` holds 1 to 30 exercises for one client and one day. Everything else is the same as above. If one exercise is invalid, none is stored. An exercise may appear twice, and gives two entries.
 
 ```http
 POST /workout-entries/bulk
@@ -66,7 +66,7 @@ The newest training day comes first. Only `userId` is required, and every filter
 | Parameter | Rule |
 | --- | --- |
 | `exerciseName` | It matches any part of the name, in upper or lower case. |
-| `from`, `to` | These are the first and last day, both included. Either one may be sent alone. If `to` is before `from`, the answer is 400. |
+| `from`, `to` | The first and last day, both included. Either may be sent alone, and may be in the future. If `to` is before `from`, the answer is 400. |
 | `muscleGroup` | It must be in the configuration. Otherwise the 400 lists the valid groups. |
 | `limit`, `cursor` | A page has 1 to 100 entries, and 20 by default. `cursor` is the `nextCursor` of the previous page. A damaged cursor gets 400, and so does changing `userId` or a filter. |
 
@@ -102,7 +102,7 @@ GET /personal-records?userId=client-7&exerciseName=bench%20press&from=2026-01-01
 
 ## Compare two periods: `GET /personal-records/comparison`
 
-This adds `compareFrom` and `compareTo`, and all four days are required. The API does not calculate the difference. This request was sent on 10 February 2026.
+This adds `compareFrom` and `compareTo`, and all four days are required. The API does not calculate the difference. The example was sent on 10 February 2026.
 
 ```http
 GET /personal-records/comparison?userId=client-7&exerciseName=bench%20press&from=2026-02-01&to=2026-02-28&compareFrom=2026-01-01&compareTo=2026-01-31
@@ -116,7 +116,7 @@ GET /personal-records/comparison?userId=client-7&exerciseName=bench%20press&from
 
 ## Errors
 
-Every error uses the format of [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html). An unknown path gets 404, and an unexpected failure gets 500. Unknown fields and query parameters get 400. A 400 lists every error in the request at once ([ADR 0004](adr/0004-invalid-input-is-refused.md)).
+Every error uses the format of [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html). An unknown path gets 404, an unknown field or parameter gets 400, and an unexpected failure gets 500 without internal details. A 400 lists every error at once, up to 100, and `detail` says if there are more. A list that is too long gives one error, and its items are not checked. A body that is not a JSON object gets 400 without `errors` ([ADR 0004](adr/0004-invalid-input-is-refused.md)).
 
 ```json
 { "type": "about:blank", "title": "Bad Request", "status": 400, "detail": "2 errors were found.",
@@ -124,4 +124,4 @@ Every error uses the format of [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457
              { "field": "entries[1].sets[0].reps", "message": "`reps` must be a whole number from 0 to 10,000." }] }
 ```
 
-A 503 means that the server is busy, the write took too long, or the connection to the database was lost. It has the header `Retry-After: 1`. A write with a key gets "Not confirmed. Send again with the same key." A write without a key gets "Not confirmed. Check the history before sending again." A read gets "The server is busy. Try again."
+A 503 means that the server is busy, the request took too long, or the database cannot be reached. It has the header `Retry-After: 1`, except when a read took too long. A write gets "Not confirmed. Send again with the same key." or, without a key, "Not confirmed. Check the history before sending again." A read gets "The server is busy. Try again." or "The read took too long." After a 500 or no answer, a write is not confirmed either, so do the same. Keep the key until the answer is 200 or 201.

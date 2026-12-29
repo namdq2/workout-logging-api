@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 1 | **Records are right** | 1,000 random histories against a separate, independent calculation: **0 differences** in value, date or source set. Data mixes kg and lb, ties, late entries, zero reps, and workouts close to a month boundary. The results are the same whatever timezone the server runs in. |
 | 2 | **No set is lost or doubled** | 100 entries at the same time for one client and exercise: **exactly 100** kept. One entry sent 10 times with the same key, some copies at the same time: **exactly 1** kept. |
-| 3 | **Fast on a long history** | 95% of requests to log, read history and read records finish within **200 ms**, 10 at a time. Measured on the owner's machine with docker compose. One client has 50,000 entries of 4 sets, half of them for one exercise. |
+| 3 | **Fast on a long history** | 95% of requests finish within **200 ms**, 10 at a time. This is measured separately for logging, history, records and comparison. Measured on the owner's machine with docker compose. One client has 50,000 entries of 4 sets, half of them for one exercise. |
 
 [DECIDED] When goals conflict, the higher one wins. The owner's reasons: a wrong record can lead the coach to a wrong decision. If sets can be lost, records cannot be trusted. Fast but wrong is useless. Only the 50,000 comes from the brief. All other numbers, including 200 ms, are our own.
 
