@@ -10,7 +10,7 @@ export const FIRST_DAY = '2021-01-01';
 export const LAST_DAY = '2025-12-31';
 
 // In these two months every set of the client is far lighter than in all others. This is the
-// slowest case of ADR 0002: reading from the heaviest set down, they come last.
+// slowest case of ADR 0002: reading from the best set down, they come last in every record type.
 export const LIGHT_MONTHS = [
   { from: '2023-06-01', to: '2023-06-30' },
   { from: '2023-07-01', to: '2023-07-31' },
@@ -48,11 +48,11 @@ export async function fillDatabase(client: pg.Client): Promise<void> {
   // Weights go in steps of 0.1. PostgreSQL can skip from one weight to the next, so many different
   // weights make a search slower: this is the harder case that ADR 0002 names.
   // Heavy sets have 60 to 160 kg or 135 to 355 lb, and light ones 5 to 20 kg or 10 to 45 lb.
-  // 1 of 13 sets has 0 reps, and never holds a record.
+  // Sets have 5 to 12 reps. 1 of 20 has 0 reps instead, and never holds a record.
   await client.query(
     `insert into sets
        (entry_id, set_number, user_id, exercise, training_day, reps, weight, unit, weight_kg)
-     select id, set_number, user_id, exercise, training_day, floor(random() * 13), weight, unit,
+     select id, set_number, user_id, exercise, training_day, reps, weight, unit,
        case unit when 'lb' then weight * 0.45359237 else weight end
      from (
        select e.*, set_number, case set_number % 2 when 0 then 'lb' else 'kg' end as unit,
@@ -66,7 +66,8 @@ export async function fillDatabase(client: pg.Client): Promise<void> {
          when unit = 'kg' then 600 + floor(random() * 1001)
          when light then 100 + floor(random() * 351)
          else 1350 + floor(random() * 2201)
-       end / 10)::numeric as weight
+       end / 10)::numeric as weight,
+       case when random() < 0.05 then 0 else 5 + floor(random() * 8) end as reps
      ) loaded
      order by id, set_number`,
     [CLIENT, LIGHT_MONTHS[0].from, LIGHT_MONTHS[1].to],
