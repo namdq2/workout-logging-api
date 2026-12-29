@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 
 // Its own project name gives it its own containers, volume, network and image. The name is fixed,
 // so a new run first removes what a killed run left behind. Two runs at once are not possible.
@@ -9,12 +11,17 @@ const COMPOSE = [
   ...['--project-name', PROJECT],
   ...['--file', 'docker-compose.yml'],
   ...['--file', 'test/perf/docker-compose.perf.yml'],
-  // The defaults are measured, not the personal .env file.
+  // The defaults are measured, not the settings in the personal .env file...
   ...['--env-file', '/dev/null'],
 ];
 
-// Port 0 lets Docker choose a free port for the API.
-const env = { ...process.env, PORT: '0' };
+// ...and not those in the shell. .env.example lists every setting.
+const settings = Object.keys(parseEnv(readFileSync('.env.example', 'utf8')));
+const env = {
+  ...Object.fromEntries(Object.entries(process.env).filter(([name]) => !settings.includes(name))),
+  // Port 0 lets Docker choose a free port for the API.
+  PORT: '0',
+};
 
 export function startEnvironment(): { apiUrl: string; databaseUrl: string } {
   removeEnvironment();
