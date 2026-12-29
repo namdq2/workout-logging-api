@@ -34,11 +34,11 @@ Option 1. The key is optional.
 | Resend with the same content | 200 and the same entries, with the same ids |
 | Same key, different content | 422. The message says the key was already used for a workout with other content, that nothing was changed, and that a new key adds another workout and does not correct the first. It lists the stored entry ids. |
 | The first copy is still running, or no connection is free | 503 with `Retry-After: 1`: "Not confirmed. Send again with the same key." |
-| The first copy itself goes over the 5 s limit below | The same 503. Nothing was stored. |
+| The first copy itself goes over the 5 s limit below, or the connection to the database is lost | The same 503. It is not confirmed whether the workout was saved, because the connection may be lost during the commit. |
 | A write without a key meets one of these limits | 503 with `Retry-After: 1`: "Not confirmed. Check the history before sending again." |
-| A read finds no free connection | 503 with `Retry-After: 1`: "The server is busy. Try again." |
+| A read finds no free connection, or loses its connection | 503 with `Retry-After: 1`: "The server is busy. Try again." |
 
-The last three rows were added on 2026-12-29, when the API contract was written. The first version covered only a resend.
+The last three rows were added on 2026-12-29, when the API contract was written. The first version covered only a resend. The lost connection was added later the same day, when the architecture was reviewed.
 
 **Time limits**
 

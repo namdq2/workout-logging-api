@@ -5,7 +5,7 @@ The API has five endpoints: two log workouts, one lists the history and two retu
 ## Rules for every endpoint
 
 - The caller sends `userId` in the body when logging, and in the query when reading. Every successful answer repeats it. A `userId` that is missing, repeated or not text gets 400.
-- `userId` and `exerciseName` have 1 to 100 characters.
+- `userId` and `exerciseName` have 1 to 100 characters, and no NUL character.
 - Values in a URL must be percent-encoded. An unencoded `+` is read as a space, so `a+b` must be sent as `a%2Bb`.
 - Every date is a day written `YYYY-MM-DD`. It is the day the client trained, where the client was ([ADR 0001](adr/0001-date-is-the-training-day.md)).
 - Units are `kg` and `lb`. Answers use kg unless a read asks for another `unit`. Every set also shows its original weight and unit. Converted weights and calculated values are rounded to 2 decimals for display only ([ADR 0005](adr/0005-exact-decimal-weights.md)).
@@ -18,7 +18,7 @@ The `Idempotency-Key` header is optional and has 1 to 100 characters. A resend w
 | --- | --- |
 | `date` | A day in the future is refused. A day stops being in the future once it has started somewhere on Earth. A day before 1900-01-01 is also refused. |
 | `sets` | It has 1 to 30 sets, and each needs `reps`, `weight` and `unit`. |
-| `reps`, `weight` | `reps` is a whole number from 0 to 10,000. `weight` is 0 to 5,000 kg after conversion, with at most 3 decimals. |
+| `reps`, `weight` | `reps` is a whole number from 0 to 10,000. `weight` has at most 3 decimals, and it is 0 to 5,000 kg after conversion. |
 
 ```http
 POST /workout-entries
@@ -61,14 +61,14 @@ POST /workout-entries/bulk
 
 ## Read the history: `GET /workout-entries`
 
-The newest training day comes first. Only `userId` is required, and every filter sent must match. Every read returns 200, 400 or 503.
+The newest training day comes first. Only `userId` is required, and every filter sent must match. A read normally returns 200, 400 or 503.
 
 | Parameter | Rule |
 | --- | --- |
 | `exerciseName` | It matches any part of the name, in upper or lower case. |
-| `from`, `to` | These are the first and last day, both included. Either one may be sent alone. |
+| `from`, `to` | These are the first and last day, both included. Either one may be sent alone. If `to` is before `from`, the answer is 400. |
 | `muscleGroup` | It must be in the configuration. Otherwise the 400 lists the valid groups. |
-| `limit`, `cursor` | A page has 1 to 100 entries, and 20 by default. `cursor` is the `nextCursor` of the previous page. With a cursor, changing `userId` or a filter gets 400. |
+| `limit`, `cursor` | A page has 1 to 100 entries, and 20 by default. `cursor` is the `nextCursor` of the previous page. A damaged cursor gets 400, and so does changing `userId` or a filter. |
 
 ```http
 GET /workout-entries?userId=client-7&exerciseName=bench&unit=lb
@@ -84,7 +84,7 @@ GET /workout-entries?userId=client-7&exerciseName=bench&unit=lb
 
 ## Read records: `GET /personal-records`
 
-`userId` and the full `exerciseName` are required. `from` and `to` are sent together, or both left out for the whole history.
+`userId` and the full `exerciseName` are required. `from` and `to` are sent together, or both left out for the whole history. If a period ends before it starts, the answer is 400.
 
 ```http
 GET /personal-records?userId=client-7&exerciseName=bench%20press&from=2026-01-01&to=2026-01-31
@@ -124,4 +124,4 @@ Every error uses the format of [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457
              { "field": "entries[1].sets[0].reps", "message": "`reps` must be a whole number from 0 to 10,000." }] }
 ```
 
-A 503 means that the server is busy or the write took too long. It has the header `Retry-After: 1`. A write with a key gets "Not confirmed. Send again with the same key." A write without a key gets "Not confirmed. Check the history before sending again." A read gets "The server is busy. Try again."
+A 503 means that the server is busy, the write took too long, or the connection to the database was lost. It has the header `Retry-After: 1`. A write with a key gets "Not confirmed. Send again with the same key." A write without a key gets "Not confirmed. Check the history before sending again." A read gets "The server is busy. Try again."
