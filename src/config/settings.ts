@@ -8,7 +8,8 @@ export type MuscleGroups = Record<string, string[]>;
 // The values that the driver knows.
 const SSL_MODES = ['disable', 'prefer', 'require', 'verify-ca', 'verify-full', 'no-verify'];
 
-const LONGEST_TIMER_MS = 2_147_483_647;
+// Far above any sensible limit, and low enough that a sum of limits still fits a timer.
+const MAX_TIME_LIMIT_MS = 10 * 60 * 1000;
 
 /** All settings, read and checked once at start. */
 export class Settings {
@@ -38,7 +39,7 @@ export class Settings {
       return value;
     };
     const milliseconds = (name: string, fallback: number) =>
-      wholeNumber(name, fallback, 1, LONGEST_TIMER_MS);
+      wholeNumber(name, fallback, 1, MAX_TIME_LIMIT_MS);
     const attempt = <T>(read: () => T, fallback: T): T => {
       try {
         return read();

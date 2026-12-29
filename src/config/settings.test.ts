@@ -108,6 +108,17 @@ describe('settings', () => {
     );
   });
 
+  it('limit every time to 10 minutes, so that sums of them still fit a timer', () => {
+    expect(new Settings({ WRITE_ANSWER_WAIT_MS: '600000' }).writeAnswerWaitMs).toBe(600_000);
+    for (const name of ['DATABASE_CONNECTION_WAIT_MS', 'WRITE_ANSWER_WAIT_MS']) {
+      for (const value of ['600001', '2147483647']) {
+        expect(() => new Settings({ [name]: value })).toThrow(
+          `${name} must be a whole number from 1 to 600000.`,
+        );
+      }
+    }
+  });
+
   it('list every wrong value at once', () => {
     expect(() => new Settings({ PORT: 'x', MAX_SETS: 'y' })).toThrow(/PORT.*MAX_SETS/);
   });
