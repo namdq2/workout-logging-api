@@ -5,6 +5,8 @@
 | Tool | What I use it for |
 | --- | --- |
 | Claude Code (Claude Opus 5.6) | Process setup, architecture, coding, testing, debugging and documentation |
+| Context7, used by Claude Code | Looking up the current documentation of libraries |
+| diagram-design, a skill for Claude Code | Drawing the architecture diagrams |
 
 ## Prompting strategy
 

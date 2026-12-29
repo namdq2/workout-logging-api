@@ -9,7 +9,7 @@ An API for coaches. It logs the workouts of a client, returns the history, and f
 You need Git and Docker with Compose. Port 3000 must be free.
 
 ```bash
-git clone <repository-url> workout-logging-api
+git clone https://github.com/namdq2/workout-logging-api.git workout-logging-api
 ```
 ```bash
 cd workout-logging-api
@@ -104,7 +104,7 @@ curl -s 'http://localhost:3000/personal-records/comparison?userId=client-7&exerc
 | 413, 415 | The body is over 100 KB, or is not sent as JSON. |
 | 422 | The `Idempotency-Key` was already used for another workout. |
 | 500 | Something unexpected failed. The details are only in the logs. |
-| 503 | The server is busy, or cannot reach the database. |
+| 503 | The server is busy, the request took too long, or the database cannot be reached. A write is then not confirmed, so send it again with the same key. |
 
 Errors have the format of RFC 9457:
 
@@ -153,7 +153,7 @@ PostgreSQL has two tables. The SQL is in [drizzle/0000_create_entries_and_sets.s
 | `sets (user_id, exercise, <value> desc, training_day, …)`, one for each of the three records | Reads from the best set down, and stops at the first one in the period. Sets with 0 reps are not in it. |
 | `entries (user_id, idempotency_key, position)`, unique | A workout that is sent again cannot be saved twice, also at the same moment |
 
-**Exact weights.** Weights are decimals, never floating point. 225 lb is stored as 225 lb and as exactly 102.05828325 kg. Records compare the exact values, and only the answer is rounded. For the estimated 1RM, the database compares `weight_kg * (30 + reps)`, which gives the same order as Epley's formula without a division.
+**Exact weights.** Weights are stored, converted and compared as exact decimals. 225 lb is stored as 225 lb and as exactly 102.05828325 kg. Records compare the exact values, and only the answer is rounded. For the estimated 1RM, the database compares `weight_kg * (30 + reps)`, which gives the same order as Epley's formula without a division.
 
 **Why PostgreSQL and not MongoDB.** An entry with its sets would fit well in one MongoDB document. PostgreSQL calculates with exact decimals, numbers the entries in order, and saves several exercises in one transaction with nothing extra to set up. In a trial, both were fast enough. [ADR 0002](docs/adr/0002-postgresql-records-computed-on-read.md) has the numbers and the strongest case for MongoDB.
 
