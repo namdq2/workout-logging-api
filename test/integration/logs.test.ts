@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDatabase, type TestDatabase } from '../support/database.js';
 import { Server, until, type Answer } from '../support/server.js';
@@ -53,9 +52,18 @@ describe('the log', () => {
     expect(await linesOf(() => server.log({ userId: 7 }))).toEqual([
       { ...line, method: 'POST', path: '/workout-entries', status: 400 },
     ]);
-    expect(await linesOf(() => server.get('/nothing'))).toEqual([
-      { ...line, method: 'GET', path: '/nothing', status: 404 },
+  });
+
+  it('has the path of the endpoint, and never a path that a caller made up', async () => {
+    expect(await linesOf(() => server.send('/Workout-Entries/?userId=a'))).toEqual([
+      { ...line, method: 'GET', path: '/workout-entries', status: 200 },
     ]);
+    // The first one is a query whose question mark was encoded by mistake.
+    for (const path of ['/workout-entries%3FuserId=secret-client', '/secret-client/x', '/%zz']) {
+      expect(await linesOf(() => server.send(path))).toEqual([
+        { ...line, method: 'GET', path: null, status: 404 },
+      ]);
+    }
   });
 
   it('gives each request its own id', () => {
@@ -95,8 +103,9 @@ it('the log holds nothing that a caller sent', async () => {
     await server.get('/personal-records', RESERVED),
     await server.get('/personal-records', { ...RESERVED, unit: 'secret-unit' }),
     await server.send(`/personal-records?userId=${RESERVED.userId}%FF`),
+    await server.send(`/personal-records%3FuserId=${RESERVED.userId}`),
   ].map(({ status }) => status);
-  expect(statuses).toEqual([201, 200, 422, 400, 500, 400, 200, 400, 400]);
+  expect(statuses).toEqual([201, 200, 422, 400, 500, 400, 200, 400, 400, 404]);
 
   // The database ends the connection in the middle of a write.
   const client = await database.pool.connect();
@@ -113,9 +122,8 @@ it('the log holds nothing that a caller sent', async () => {
   await client.query('rollback');
   client.release();
 
-  const last = `/${randomUUID()}`;
-  await server.get(last);
-  await until(() => server.output.includes(last));
+  // The line of this request comes last, so all others are there too.
+  expect(await linesOf(() => server.get('/health'))).toHaveLength(1);
   expect(server.output).not.toMatch(/secret/i);
   expect(server.output).not.toMatch(/1234\.567|559\.99/);
 });

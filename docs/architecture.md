@@ -271,7 +271,7 @@ The order is the one in [section 7](#7-deployment-view):
 
 ### 8.6 Logging
 
-**The `requests` module writes one JSON line for each request, with the logger built into NestJS and no extra library.** The line holds a request id, the method, the path without its query, the status and the duration. A 503 also logs its cause, such as no free connection. An unexpected error also logs its stack trace with the same request id. The logs must never contain the workout, the `userId` or the key, and [section 11](#11-risks-and-technical-debt) names a risk for this. [DECIDED] The owner's reason: "This is enough to trace an error without copying client data into the logs."
+**The `requests` module writes one JSON line for each request, with the logger built into NestJS and no extra library.** The line holds a request id, the method, the path of the endpoint, the status and the duration. The path is null if the request matches no endpoint, because a wrong path may hold a `userId`. A 503 also logs its cause, such as no free connection. An unexpected error also logs its stack trace with the same request id. The logs must never contain the workout, the `userId` or the key, and [section 11](#11-risks-and-technical-debt) names a risk for this. [DECIDED] The owner's reason: "This is enough to trace an error without copying client data into the logs."
 
 ### 8.7 Configuration
 
