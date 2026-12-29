@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
 import { Database, type Queries } from '../database/database.js';
 import { entries, sets } from '../database/schema.js';
-import type { Unit } from '../units/units.js';
+import { setColumns, toStoredEntries } from './stored-entries.js';
 import type { NewEntry, StoredEntry, Workout } from './workout.js';
 
 export interface SaveResult {
@@ -83,10 +83,7 @@ async function readByKey(tx: Queries, workout: Workout): Promise<StoredEntry[]> 
       exerciseName: entries.exerciseName,
       exercise: entries.exercise,
       trainingDay: entries.trainingDay,
-      reps: sets.reps,
-      weight: sets.weight,
-      unit: sets.unit,
-      weightKg: sets.weightKg,
+      ...setColumns,
     })
     .from(entries)
     .innerJoin(sets, eq(sets.entryId, entries.id))
@@ -98,10 +95,5 @@ async function readByKey(tx: Queries, workout: Workout): Promise<StoredEntry[]> 
     )
     .orderBy(asc(entries.position), asc(sets.setNumber));
 
-  const stored = new Map<number, StoredEntry>();
-  for (const { reps, weight, unit, weightKg, ...entry } of rows) {
-    if (!stored.has(entry.id)) stored.set(entry.id, { ...entry, sets: [] });
-    stored.get(entry.id)!.sets.push({ reps, weight: Number(weight), unit: unit as Unit, weightKg });
-  }
-  return [...stored.values()];
+  return toStoredEntries(rows);
 }
