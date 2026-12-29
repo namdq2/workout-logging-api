@@ -1,0 +1,9 @@
+# Only what the image needs may enter it. Everything else, such as .env, .git and docs, stays out.
+*
+!package.json
+!package-lock.json
+!tsconfig.json
+!tsconfig.build.json
+!src
+!drizzle
+src/**/*.test.ts
