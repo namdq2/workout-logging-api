@@ -197,15 +197,15 @@ Measured on 29 December 2026 on an Apple M1 Pro, with 2 CPUs for Docker: 1,000 r
 
 ## What I would change at scale
 
-This version runs on one computer. For real clients, roughly in this order:
+This version runs on one computer. I assume that it would be an internal service, called by other services and never directly by a phone or a browser. Roughly in this order:
 
-1. **Login and permissions.** Today anyone who can reach the API can read and add data for any client. `userId` would come from the login. A coach would see only their own clients.
+1. **Trust between services.** Today anyone who can reach the API can read and add data for any client. The gateway would handle the login. This service would accept only known services, and it must be agreed which one checks that a coach may see a client.
 2. **Backups**, with a restore that is tried regularly. Today all data is in one Docker volume.
-3. **Data privacy:** a way to export and delete the data of one client, and an agreed time to keep it.
-4. **Rate limits** for each caller, so that one app cannot use all connections.
-5. **Alerts** on 503 answers, slow requests and free connections. The logs already have a request id, a status and a duration.
-6. **Several API servers.** The API keeps nothing in memory that must be shared, so this needs no change in the code. The connections of all servers together must stay under the limit of PostgreSQL. Muscle groups would move to a table, because servers with different files would give different answers.
-7. **Separate connections for reads and writes**, so that slow reads cannot make writes wait, as they do in the last measurement above.
+3. **Data privacy:** a way to export and delete the data of one client when the platform asks for it, and an agreed time to keep it.
+4. **Alerts** on 503 answers, slow requests and free connections. The logs already have a request id, a status and a duration.
+5. **Several API servers.** The API keeps nothing in memory that must be shared, so this needs no change in the code. The connections of all servers together must stay under the limit of PostgreSQL. Muscle groups would move to a table, because servers with different files would give different answers.
+6. **Separate connections for reads and writes**, so that slow reads cannot make writes wait, as they do in the last measurement above.
+7. **A limit for each calling service**, so that one of them cannot use all connections. Limits for each user belong in the gateway.
 8. **Migrations without a stop:** add new columns first, change the code, and remove the old ones later. New indexes would be created with `concurrently`.
 9. **Clients with ten times more data.** In a trial with 500,000 entries for one client, comparing two very light months took 946 ms. The first step would be to read a short period through the day index. If that is not enough, the best values of each entry would be stored when it is saved ([ADR 0002](docs/adr/0002-postgresql-records-computed-on-read.md#if-record-reads-are-too-slow)).
 
