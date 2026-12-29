@@ -197,7 +197,7 @@ Measured on 29 December 2026 on an Apple M1 Pro, with 2 CPUs for Docker: 1,000 r
 
 ## What I would change at scale
 
-This version runs on one computer. I assume that it would be an internal service, called by other services and never directly by a phone or a browser. Roughly in this order:
+This version runs on one computer, and an app calls it directly. At scale, I assume that it would be an internal service behind a gateway, called only by other services. Roughly in this order:
 
 1. **Trust between services.** Today anyone who can reach the API can read and add data for any client. The gateway would handle the login. This service would accept only known services, and it must be agreed which one checks that a coach may see a client.
 2. **Backups**, with a restore that is tried regularly. Today all data is in one Docker volume.
