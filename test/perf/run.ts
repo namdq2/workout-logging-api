@@ -3,7 +3,7 @@
 import { cpus } from 'node:os';
 import pg from 'pg';
 import { logCase, readCases } from './cases.ts';
-import { describeData, fillDatabase } from './data.ts';
+import { checkData, fillDatabase } from './data.ts';
 import {
   dockerResources,
   otherContainers,
@@ -30,7 +30,7 @@ async function run(): Promise<void> {
   try {
     console.log('Filling the database...');
     await fillDatabase(database);
-    console.log(await describeData(database));
+    console.log(await checkData(database));
     console.log(`Computer: ${cpus()[0]?.model}, ${cpus().length} cores, Node ${process.version}`);
     console.log(`Docker: ${dockerResources()}`);
     console.log(`Other running containers: ${otherContainers().join(', ') || 'none'}`);

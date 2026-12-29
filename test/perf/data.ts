@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import type pg from 'pg';
 
 // The data of goal 3: 100,000 entries of 4 sets over five years. One client has 50,000 of them,
@@ -72,14 +73,62 @@ export async function fillDatabase(client: pg.Client): Promise<void> {
   await client.query('checkpoint');
 }
 
-/** Counts what was stored, so that the output shows what was measured. */
-export async function describeData(client: pg.Client): Promise<string> {
-  const { rows } = await client.query<{ line: string }>(
-    `select format('%s entries and %s sets. One client: %s entries, %s of them %s.',
-       (select count(*) from entries), (select count(*) from sets),
-       count(*), count(*) filter (where exercise = lower($2)), $2) as line
-     from entries where user_id = $1`,
+/**
+ * Throws if the stored data is not that of goal 3, or is easier to search than it should be.
+ * Otherwise describes it, so that the output shows what was measured.
+ */
+export async function checkData(client: pg.Client): Promise<string> {
+  const { rows: totals } = await client.query<object>(
+    `select count(*) filter (where user_id = $1)::int as of_client,
+       count(*) filter (where user_id = $1 and exercise = lower($2))::int as of_exercise,
+       count(*) filter (where user_id <> $1)::int as of_others,
+       min(training_day) filter (where user_id = $1)::text as first_day,
+       max(training_day) filter (where user_id = $1)::text as last_day,
+       (select count(*)::int from (
+         select from sets group by entry_id having count(*) = 4) entry) as with_4_sets
+     from entries`,
     [CLIENT, EXERCISE],
   );
-  return rows[0]!.line;
+  assert.deepEqual(totals, [
+    {
+      of_client: CLIENT_ENTRIES,
+      of_exercise: CLIENT_ENTRIES / 2,
+      of_others: CLIENT_ENTRIES,
+      first_day: FIRST_DAY,
+      last_day: LAST_DAY,
+      with_4_sets: 2 * CLIENT_ENTRIES,
+    },
+  ]);
+
+  const { rows: exercises } = await client.query<{ exercise: string; lb: number; weights: number }>(
+    `select exercise, avg((unit = 'lb')::int)::float as lb,
+       count(distinct weight_kg)::int as weights
+     from sets where user_id = $1 group by exercise`,
+    [CLIENT],
+  );
+  for (const { exercise, lb } of exercises) {
+    assert.ok(lb > 0.45 && lb < 0.55, `${exercise}: ${lb * 100}% of the sets are in lb, not half`);
+  }
+
+  // In every record type, the best light set must come after the worst other set.
+  const { rows: light } = await client.query<Record<string, boolean>>(
+    `select
+       max(weight_kg) filter (where light) < min(weight_kg) filter (where not light) as weight,
+       max(volume) filter (where light) < min(volume) filter (where not light) as volume,
+       max(one_rm) filter (where light) < min(one_rm) filter (where not light) as one_rm
+     from (
+       select weight_kg, weight_kg * reps as volume, weight_kg * (30 + reps) as one_rm,
+         training_day between $3 and $4 as light
+       from sets where user_id = $1 and exercise = lower($2) and reps > 0
+     ) counted`,
+    [CLIENT, EXERCISE, LIGHT_MONTHS[0].from, LIGHT_MONTHS[1].to],
+  );
+  assert.deepEqual(light, [{ weight: true, volume: true, one_rm: true }]);
+
+  const measured = exercises.find(({ exercise }) => exercise === EXERCISE.toLowerCase())!;
+  return (
+    `${2 * CLIENT_ENTRIES} entries of 4 sets, from ${FIRST_DAY} to ${LAST_DAY}. ` +
+    `One client has ${CLIENT_ENTRIES}, and ${CLIENT_ENTRIES / 2} of them are ${EXERCISE}: ` +
+    `${(measured.lb * 100).toFixed(0)}% of the sets in lb, ${measured.weights} different weights.`
+  );
 }
