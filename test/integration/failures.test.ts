@@ -290,3 +290,15 @@ describe('SIGTERM', () => {
     expect(await countEntries(sent.userId)).toBe(1);
   });
 });
+
+describe('GET /health', () => {
+  it('refuses unknown and repeated parameters, like every endpoint', async () => {
+    const { server } = await start();
+    for (const query of ['?userId=a', '?userId=a&userId=b']) {
+      expect((await server.send(`/health${query}`)).body).toMatchObject({
+        status: 400,
+        errors: [{ field: 'userId', message: 'This parameter is not known.' }],
+      });
+    }
+  });
+});
