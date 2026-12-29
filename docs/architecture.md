@@ -185,7 +185,7 @@ The start-up code sets the body size limit from `config`. It also uses `requests
 | 9. Convert and round the weights | Each set also keeps its original weight and unit. | This step has no expected failure. |
 | 10. Find the muscle groups | They come from the file, not from a table. An exercise without a group gets an empty list. | This step has no expected failure. |
 | 11. Answer 200 | The caller gets the entries and `nextCursor`, which is null on the last page. If nothing matches, there is a message. | The app may ask again. |
-| 12. Answer 503 | No connection was free within 2 seconds, the read took too long, or the database cannot be reached. | The app may ask again after 1 second, unless the read took too long. |
+| 12. Answer 503 | No connection was free within 2 seconds, the read took over 1.5 seconds, or the database cannot be reached. | The app may ask again after 1 second, unless the read took too long. |
 
 ### 6.3 Flow 3: compare the records of two periods
 
@@ -205,7 +205,7 @@ The diagram shows that one statement finds all records. A request for one period
 | 8. Convert and round the values | Rounding comes after the winner is chosen, so it never changes the winner. | This step has no expected failure. |
 | 9. Find unfinished periods | A period is `unfinished` until its last day has ended everywhere on Earth. | This is not a failure. |
 | 10. Answer 200 | The caller gets both periods with their dates, records and source sets. A period without records gets `records: null` and a message. | The app may ask again. |
-| 11. Answer 503 | No connection was free within 2 seconds, the read took too long, or the database cannot be reached. | The app may ask again after 1 second, unless the read took too long. |
+| 11. Answer 503 | No connection was free within 2 seconds, the read took over 1.5 seconds, or the database cannot be reached. | The app may ask again after 1 second, unless the read took too long. |
 
 ### 6.4 Start-up and shutdown
 
@@ -267,7 +267,7 @@ The order is the one in [section 7](#7-deployment-view):
 
 ### 8.5 Transactions and time limits
 
-**Each write uses one transaction on one connection.** It waits at most 1 second for another copy, 2 seconds for a free connection, and 5 seconds in total for the transaction. After that the caller gets 503. A read has its own shorter limit, so slow reads cannot hold every connection for long. If the database stops answering, the API stops waiting and closes that connection. A failure in one request never stops the API ([ADR 0003](adr/0003-resend-key-on-entries.md)).
+**Each write uses one transaction on one connection.** It waits at most 1 second for another copy, 2 seconds for a free connection, and 5 seconds in total. A read may take 1.5 seconds. Over a limit, the caller gets 503. If the database stops answering, the API waits 1 second longer than these limits, then closes that connection. A failure in one request never stops the API ([ADR 0003](adr/0003-resend-key-on-entries.md)).
 
 ### 8.6 Logging
 
@@ -275,7 +275,7 @@ The order is the one in [section 7](#7-deployment-view):
 
 ### 8.7 Configuration
 
-**Settings are read and checked once, at start.** They include the database connection, the port, the size limits and the muscle group file. To change a muscle group, edit the file and restart. The compose file has a default database password for a personal computer only, and an environment variable can change it. The password is never written to the logs. [DECIDED] The owner's reason: "The database port is closed to the outside, and a new person must be able to run the project straight away."
+**Settings are read and checked once, at start.** They include the database connection, port, size limits and muscle group file. A changed file needs a restart. The compose file has a default database password for a personal computer only, and an environment variable can change it. The password is never written to the logs. [DECIDED] The owner's reason: "The database port is closed to the outside, and a new person must be able to run the project straight away."
 
 ## 9. Architecture Decisions
 
@@ -341,7 +341,7 @@ The order is the one in [section 7](#7-deployment-view):
 | Technical debt | Effect | When to pay it |
 | --- | --- | --- |
 | Speed was measured without HTTP or application code. | Two months of very light weights took 92 ms, and 111 ms in a harder case. The real numbers are unknown. | The load test replaces these numbers ([ADR 0002](adr/0002-postgresql-records-computed-on-read.md)). |
-| Reads and writes share 10 connections, and the read limit is not measured. | Many slow reads could make writes wait, and get 503. | The load test sends writes during 30 stuck reads ([ADR 0003](adr/0003-resend-key-on-entries.md)). |
+| Reads and writes share 10 connections, and the read limit is not tested under load. | Many slow reads could make writes wait, and get 503. | The load test sends writes during 30 stuck reads ([ADR 0003](adr/0003-resend-key-on-entries.md)). |
 | 500,000 entries for one client were too slow. | Two very light months took 946 ms. | Choose the index by the size of the period first ([ADR 0002](adr/0002-postgresql-records-computed-on-read.md)). |
 | The largest allowed request took 219 to 351 ms to save. | This is over 200 ms, but goal 3 is measured with entries of 4 sets. | Lower the limits if it matters ([ADR 0004](adr/0004-invalid-input-is-refused.md)). |
 | Drizzle has not reached version 1.0. | An upgrade changes the setup call and the migration folders. | Exact versions make it a choice ([ADR 0008](adr/0008-nestjs-and-drizzle.md)). |
@@ -356,5 +356,5 @@ The order is the one in [section 7](#7-deployment-view):
 | Estimated 1RM | The estimated one-repetition maximum: the result of weight × (1 + reps/30). Nobody lifted it. |
 | Key | A value the app creates for one workout. It marks a resend, which is the same workout sent again. |
 | Normalised name | The exercise name in lower case, with no extra spaces and one encoding for accents. |
-| Record | The best set of one client and exercise in a period, or in all of the history. Its **source set** is the real set behind it. |
+| Record | The best set of one client and exercise, in a period or in all history. Its **source set** is the set behind it. |
 | Transaction | A group of changes that the database saves together or not at all. |

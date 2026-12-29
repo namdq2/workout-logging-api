@@ -42,7 +42,7 @@ Option 1. The key is optional.
 
 **The database cannot be reached** when a connection cannot be opened, is lost, or gets no answer. A failure in one request must never stop the API.
 
-The last five rows were added on 2026-12-29, when the API contract was written. The first version covered only a resend. The lost connection was added later the same day, when the architecture was reviewed. The limit for reads, the 500, and the database that does not answer, came from a design review on the same day.
+The last five rows were added on 2026-12-29, when the API contract was written. The first version covered only a resend. The lost connection was added later the same day, when the architecture was reviewed. The limit for reads, the 500, and the database that does not answer, came from a design review on the same day. The numbers for reads and for the API's own wait were chosen after it.
 
 **Time limits**
 
@@ -51,10 +51,14 @@ The last five rows were added on 2026-12-29, when the API contract was written. 
 | Waiting for the first copy (`lock_timeout`) | 1 s | A write normally takes a few milliseconds |
 | Whole transaction (`transaction_timeout`) | 5 s | A copy that hangs cannot hold the key longer |
 | Waiting for a free connection, pool of 10 | 2 s | Fail clearly instead of queueing without end |
-| One read (`statement_timeout`) | Shorter than the write limit | Ten slow reads would hold all 10 connections, and every write would get 503. A stopped read loses nothing. |
-| The API's own wait for an answer | Slightly longer than the database limits | A database that hangs cannot apply its own limits. The API closes that connection and does not use it again. |
+| One read (`statement_timeout`) | 1.5 s | Shorter than the 2 s wait for a connection. A stopped read loses nothing. |
+| The API's own wait for an answer | 2.5 s for a read, 6 s for a whole write | 1 s longer than the database limits. A database that hangs cannot apply its own limits. The API closes that connection and does not use it again. |
 
-The last two numbers are settings. They are chosen in slice 1 and checked by the load test, which also shows whether reads and writes need separate pools.
+The owner's reason for the read limit:
+
+> 1.5 seconds is shorter than the 2 second wait for a connection, so 10 stuck reads do not make a waiting write get 503.
+
+This holds for 10 stuck reads. If more reads wait in front of the write, it may wait for a second round, about 3 seconds, and still get 503. The load test checks both numbers with 30 stuck reads, and shows whether reads and writes need separate pools.
 
 A waiting copy holds a connection, so the 1 s limit also protects the pool. Each write uses one connection only. If it needed a second one, waiting copies could block the copy they wait for.
 
