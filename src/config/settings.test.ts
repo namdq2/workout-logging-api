@@ -70,7 +70,7 @@ describe('settings', () => {
   it('refuse a wrong database address without showing its password', () => {
     for (const url of ['localhost:5432/secret', 'mysql://user:secret@db/x', 'secret']) {
       expect(() => new Settings({ DATABASE_URL: url })).toThrow(
-        /^Wrong settings: DATABASE_URL must look like postgres:\/\/user:password@host:5432\/name\.$/,
+        /^Wrong settings: DATABASE_URL must look like postgres:\/\/user:password@host:5432\/name, percent-encoded\.$/,
       );
     }
   });
@@ -82,16 +82,30 @@ describe('settings', () => {
     'query_timeout=1',
     'host=elsewhere',
     'sslmode=disable&options=',
-  ])('refuse a database address that changes our own settings: ?%s', (query) => {
+    'sslrootcert=/none',
+    'sslmode=banana',
+    'sslmode=',
+    'sslmode=disable&sslmode=banana',
+  ])('refuse a database address with any parameter but a known sslmode: ?%s', (query) => {
     const url = `postgres://a:secret@db/x?${query}`;
     expect(() => new Settings({ DATABASE_URL: url })).toThrow(
-      /^Wrong settings: DATABASE_URL may have only these parameters: sslmode, [a-z_, ]+\.$/,
+      'Wrong settings: DATABASE_URL may have only the parameter sslmode, which must be ' +
+        'disable, prefer, require, verify-ca, verify-full or no-verify.',
     );
   });
 
-  it('accept a database address with parameters for TLS', () => {
-    const url = 'postgres://a:b@db/x?sslmode=verify-full&application_name=api';
-    expect(new Settings({ DATABASE_URL: url }).databaseUrl).toBe(url);
+  it.each(['disable', 'prefer', 'require', 'verify-ca', 'verify-full', 'no-verify'])(
+    'accept a database address with sslmode=%s',
+    (mode) => {
+      const url = `postgres://a:b@db/x?sslmode=${mode}`;
+      expect(new Settings({ DATABASE_URL: url }).databaseUrl).toBe(url);
+    },
+  );
+
+  it('refuse a database address that is not percent-encoded correctly', () => {
+    expect(() => new Settings({ DATABASE_URL: 'postgres://a:%FF@db/x' })).toThrow(
+      /^Wrong settings: DATABASE_URL must look like/,
+    );
   });
 
   it('list every wrong value at once', () => {

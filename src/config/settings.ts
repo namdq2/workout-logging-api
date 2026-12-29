@@ -5,17 +5,8 @@ type Environment = Record<string, string | undefined>;
 /** Exercise names as written in the file, each with one or more muscle groups. */
 export type MuscleGroups = Record<string, string[]>;
 
-// The others are refused, because the driver lets them replace settings of the API without a word.
-// `options`, for example, would remove the time limits.
-const DATABASE_PARAMETERS = [
-  'sslmode',
-  'sslcert',
-  'sslkey',
-  'sslrootcert',
-  'sslnegotiation',
-  'uselibpqcompat',
-  'application_name',
-];
+// The values that the driver knows.
+const SSL_MODES = ['disable', 'prefer', 'require', 'verify-ca', 'verify-full', 'no-verify'];
 
 const LONGEST_TIMER_MS = 2_147_483_647;
 
@@ -83,16 +74,28 @@ export class Settings {
 /** Separate, because the migration needs no other setting. Never shows the value: it has a password. */
 export function readDatabaseUrl(env: Environment): string {
   const url = env.DATABASE_URL ?? 'postgres://workout:workout@localhost:5432/workout';
-  if (!URL.canParse(url) || !/^postgres(ql)?:\/\/[^/]/.test(url)) {
-    throw new Error('DATABASE_URL must look like postgres://user:password@host:5432/name.');
-  }
-  const parameters = [...new URL(url).searchParams.keys()];
-  if (!parameters.every((name) => DATABASE_PARAMETERS.includes(name))) {
+  if (!URL.canParse(url) || !/^postgres(ql)?:\/\/[^/]/.test(url) || !isPercentEncoded(url)) {
     throw new Error(
-      `DATABASE_URL may have only these parameters: ${DATABASE_PARAMETERS.join(', ')}.`,
+      'DATABASE_URL must look like postgres://user:password@host:5432/name, percent-encoded.',
     );
   }
+  // The driver lets other parameters replace settings of the API without a word. `options`, for
+  // example, would remove the time limits.
+  const parameters = [...new URL(url).searchParams];
+  if (!parameters.every(([name, value]) => name === 'sslmode' && SSL_MODES.includes(value))) {
+    const modes = new Intl.ListFormat('en-GB', { type: 'disjunction' }).format(SSL_MODES);
+    throw new Error(`DATABASE_URL may have only the parameter sslmode, which must be ${modes}.`);
+  }
   return url;
+}
+
+function isPercentEncoded(text: string): boolean {
+  try {
+    decodeURIComponent(text);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function readMuscleGroups(path: string): MuscleGroups {
