@@ -1,9 +1,10 @@
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import type pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Settings } from '../../src/config/settings.js';
 import { Database } from '../../src/database/database.js';
-import { bestSetsQuery } from '../../src/records/record-store.js';
+import { PersonalRecords } from '../../src/records/personal-records.js';
+import { bestSetsQuery, RecordStore } from '../../src/records/record-store.js';
 import { createDatabase, type TestDatabase } from '../support/database.js';
 
 let testDatabase: TestDatabase;
@@ -27,9 +28,14 @@ afterAll(async () => {
   await testDatabase.close();
 });
 
+const TWO_PERIODS = [
+  { from: '2022-01-01', to: '2025-12-31' },
+  { from: '2020-01-01', to: '2021-12-31' },
+];
 const PERIODS = [
   { name: 'a period', periods: [{ from: '2020-01-01', to: '2025-12-31' }] },
   { name: 'the whole history', periods: [null] },
+  { name: 'two periods', periods: TWO_PERIODS },
 ];
 
 /** Runs the work on a connection of the API, with the settings that the API gives it. */
@@ -46,7 +52,7 @@ describe.each(PERIODS)('the record query for $name', ({ periods }) => {
       const { sql: text, params: values } = bestSetsQuery(db, 'client-7', 'squat', periods).toSQL();
       const name = `records_${periods.length}_${periods[0] === null}`;
       for (let run = 0; run < 12; run += 1) {
-        expect((await client.query({ name, text, values })).rows).toHaveLength(3);
+        expect((await client.query({ name, text, values })).rows).toHaveLength(3 * periods.length);
       }
       const { rows } = await client.query<object>(
         'select custom_plans::int, generic_plans::int from pg_prepared_statements where name = $1',
@@ -71,4 +77,27 @@ describe.each(PERIODS)('the record query for $name', ({ periods }) => {
       expect(plan).not.toContain('Sort');
     }
   });
+});
+
+it('a comparison sends one statement, the record query for two periods', async () => {
+  const expected = await onConnection((_, db) =>
+    Promise.resolve(bestSetsQuery(db, 'client-7', 'squat', TWO_PERIODS).toSQL()),
+  );
+  const sent = vi.spyOn(pg.Client.prototype, 'query');
+  try {
+    const answer = await new PersonalRecords(new RecordStore(database)).compare({
+      userId: 'client-7',
+      exerciseName: 'Squat',
+      from: '2022-01-01',
+      to: '2025-12-31',
+      compareFrom: '2020-01-01',
+      compareTo: '2021-12-31',
+    });
+    expect(answer.compareWith.records).not.toBeNull();
+    expect(sent.mock.calls).toEqual([
+      [expect.objectContaining({ text: expected.sql }), expected.params],
+    ]);
+  } finally {
+    sent.mockRestore();
+  }
 });

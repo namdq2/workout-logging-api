@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { isUnfinished } from '../training-day/training-day.js';
 import { showEstimated1RM, showVolume, showWeight, type Unit } from '../units/units.js';
-import { readRecordsRequest } from './record-input.js';
+import { readComparisonRequest, readRecordsRequest } from './record-input.js';
 import { RecordStore, type BestSets, type Period, type SourceSet } from './record-store.js';
 
 export interface RecordAnswer {
@@ -31,6 +31,10 @@ export interface RecordsAnswer {
   period: PeriodAnswer;
 }
 
+export interface ComparisonAnswer extends RecordsAnswer {
+  compareWith: PeriodAnswer;
+}
+
 /** Finds the three records of a client and an exercise. */
 @Injectable()
 export class PersonalRecords {
@@ -44,6 +48,23 @@ export class PersonalRecords {
       exerciseName,
       unit,
       period: toPeriodAnswer(period, best ?? null, unit, new Date()),
+    };
+  }
+
+  async compare(query: Record<string, string | string[]>): Promise<ComparisonAnswer> {
+    const { userId, exerciseName, exercise, unit, period, compareWith } =
+      readComparisonRequest(query);
+    const [best, otherBest] = await this.store.findBestSets(userId, exercise, [
+      period,
+      compareWith,
+    ]);
+    const now = new Date();
+    return {
+      userId,
+      exerciseName,
+      unit,
+      period: toPeriodAnswer(period, best ?? null, unit, now),
+      compareWith: toPeriodAnswer(compareWith, otherBest ?? null, unit, now),
     };
   }
 }

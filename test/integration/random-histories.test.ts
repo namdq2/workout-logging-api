@@ -50,7 +50,33 @@ async function check(seed: number): Promise<number> {
       );
     }
   }
-  return periods.length * 2;
+  // The two months, and two periods that overlap in many histories.
+  const [, firstMonth, secondMonth, oneDay, range] = periods;
+  const pairs = [
+    [secondMonth!, firstMonth!],
+    [range!, oneDay!],
+  ] as const;
+  for (const [period, compareWith] of pairs) {
+    for (const unit of ['kg', 'lb'] as const) {
+      const answer = await server.get('/personal-records/comparison', {
+        userId,
+        exerciseName,
+        unit,
+        ...period,
+        compareFrom: compareWith.from,
+        compareTo: compareWith.to,
+      });
+      const body = answer.body as Record<'period' | 'compareWith', { records: unknown }>;
+      expect(
+        [body.period.records, body.compareWith.records],
+        `seed ${seed}, ${JSON.stringify([period, compareWith])}, ${unit}`,
+      ).toEqual([
+        expectedRecords(logged, exerciseName, period, unit),
+        expectedRecords(logged, exerciseName, compareWith, unit),
+      ]);
+    }
+  }
+  return (periods.length + pairs.length) * 2;
 }
 
 it('1,000 random histories match the separate calculation', { timeout: 240_000 }, async () => {
@@ -64,5 +90,5 @@ it('1,000 random histories match the separate calculation', { timeout: 240_000 }
     }
   };
   await Promise.all(Array.from({ length: AT_A_TIME }, worker));
-  expect(compared).toBe(HISTORIES * 12);
+  expect(compared).toBe(HISTORIES * 16);
 });
